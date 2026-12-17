@@ -1,52 +1,30 @@
-# Stage 1: Build dependency wheels
-FROM python:3.11-slim as builder
-
-WORKDIR /app
-
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
-
-# Install compiler dependencies needed for psycopg2 / other packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Generate wheels for fast installation in next stage
-COPY requirements.txt .
-RUN pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
-
-
-# Stage 2: Final runtime container
 FROM python:3.11-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
-ENV PORT 8000
-
-# Install postgres client runtime libraries and curl
+# System deps for psycopg2
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+    build-essential libpq-dev && \
+    rm -rf /var/lib/apt/lists/*
 
-# Copy generated wheels from builder and install them
-COPY --from=builder /app/wheels /wheels
-RUN pip install --no-cache /wheels/*
+# Python deps
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the project files
+# App code
 COPY . .
 
-# Set working directory to the Django project root
-WORKDIR /app/assignment_portal
+# Collect static at build time (WhiteNoise serves them)
+RUN python assignment_portal/manage.py collectstatic --noinput
 
-# Collect static files (with dummy values so it does not connect to DB during build)
-RUN SECRET_KEY=dummy-key-for-build python manage.py collectstatic --noinput --clear
+# Non-root user for security
+RUN useradd -m appuser && chown -R appuser:appuser /app
+USER appuser
 
-# Expose port
 EXPOSE 8000
 
-# Gunicorn cmd for production deployment
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "assignment_portal.wsgi:application"]
+# Railway injects $PORT; default to 8000 locally
+CMD ["sh", "-c", "python assignment_portal/manage.py migrate --noinput && gunicorn assignment_portal.wsgi:application --chdir assignment_portal --bind 0.0.0.0:${PORT:-8000} --workers 3 --timeout 120"]
