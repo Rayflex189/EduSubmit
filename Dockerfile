@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # App code
 COPY . .
 
-# Collect static at build time (WhiteNoise serves them)
+# Collect static at build time
 RUN python assignment_portal/manage.py collectstatic --noinput
 
 # Non-root user for security
@@ -26,5 +26,4 @@ USER appuser
 
 EXPOSE 8000
 
-# Railway injects $PORT; default to 8000 locally
 CMD ["sh", "-c", "python assignment_portal/manage.py migrate --noinput && gunicorn assignment_portal.wsgi:application --chdir assignment_portal --bind 0.0.0.0:${PORT:-8000} --workers 3 --timeout 120"]
