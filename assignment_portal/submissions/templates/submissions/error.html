@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ code }} - {{ title }} | EduSubmit{% endblock %}
+
+{% block extra_css %}
+<style>
+    .error-bg {
+        background: radial-gradient(circle at 20% 20%, rgba(59,130,246,0.12), transparent 45%),
+                    radial-gradient(circle at 80% 80%, rgba(124,58,237,0.12), transparent 45%),
+                    #f8fafc;
+    }
+    .float {
+        animation: floaty 6s ease-in-out infinite;
+    }
+    @keyframes floaty {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-14px) rotate(2deg); }
+    }
+    .pulse-ring {
+        animation: pulseRing 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+        0% { transform: scale(0.9); opacity: 0.6; }
+        70% { transform: scale(1.25); opacity: 0; }
+        100% { transform: scale(1.25); opacity: 0; }
+    }
+    .wiggle {
+        animation: wiggle 1.8s ease-in-out infinite;
+    }
+    @keyframes wiggle {
+        0%, 100% { transform: rotate(-3deg); }
+        50% { transform: rotate(3deg); }
+    }
+    .error-digit {
+        font-weight: 900;
+        letter-spacing: -0.05em;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed, #2563eb);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 10px 20px rgba(79,70,229,0.25));
+        animation: digitGlow 4s ease-in-out infinite;
+    }
+    @keyframes digitGlow {
+        0%, 100% { filter: drop-shadow(0 10px 20px rgba(79,70,229,0.25)); }
+        50% { filter: drop-shadow(0 10px 30px rgba(124,58,237,0.5)); }
+    }
+    .fade-up {
+        animation: fadeUp 0.8s ease-out both;
+    }
+    .fade-up-delay {
+        animation: fadeUp 0.8s ease-out 0.25s both;
+    }
+    .fade-up-delay-2 {
+        animation: fadeUp 0.8s ease-out 0.5s both;
+    }
+    @keyframes fadeUp {
+        0% { opacity: 0; transform: translateY(18px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    .grid-bg {
+        background-image: linear-gradient(rgba(148,163,184,0.08) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(148,163,184,0.08) 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+</style>
+{% endblock %}
+
+{% block content_wrapper %}
+<div class="min-h-screen error-bg flex items-center justify-center px-4 py-16 relative overflow-hidden">
+    <!-- Subtle grid -->
+    <div class="absolute inset-0 grid-bg pointer-events-none"></div>
+
+    <div class="relative max-w-xl w-full text-center">
+
+        <!-- Animated floating icon with pulse rings -->
+        <div class="relative inline-flex items-center justify-center mb-6">
+            <div class="absolute inset-0 rounded-full
+                {% if code == 403 %}bg-red-400/30
+                {% elif code == 404 %}bg-blue-400/30
+                {% elif code == 500 %}bg-orange-400/30
+                {% else %}bg-purple-400/30{% endif %}
+                pulse-ring"></div>
+            <div class="absolute inset-0 rounded-full
+                {% if code == 403 %}bg-red-400/20
+                {% elif code == 404 %}bg-blue-400/20
+                {% elif code == 500 %}bg-orange-400/20
+                {% else %}bg-purple-400/20{% endif %}
+                pulse-ring" style="animation-delay: 0.6s;"></div>
+
+            <div class="relative h-28 w-28 rounded-full bg-white shadow-xl flex items-center justify-center float">
+                {% if code == 403 %}
+                    <i class="fas fa-lock text-4xl text-red-500 wiggle"></i>
+                {% elif code == 404 %}
+                    <i class="fas fa-compass text-4xl text-blue-500 wiggle"></i>
+                {% elif code == 500 %}
+                    <i class="fas fa-triangle-exclamation text-4xl text-orange-500 wiggle"></i>
+                {% else %}
+                    <i class="fas fa-circle-exclamation text-4xl text-purple-500 wiggle"></i>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Error code -->
+        <h1 class="error-digit text-7xl md:text-8xl leading-none fade-up">{{ code }}</h1>
+
+        <!-- Title -->
+        <h2 class="mt-4 text-2xl md:text-3xl font-bold text-gray-900 fade-up-delay">{{ title }}</h2>
+
+        <!-- Description -->
+        <p class="mt-3 text-gray-600 fade-up-delay-2 leading-relaxed">{{ description }}</p>
+
+        <!-- Progress bar / quote -->
+        <div class="mt-8 max-w-sm mx-auto">
+            <div class="h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full
+                    {% if code == 403 %}bg-gradient-to-r from-red-400 to-red-600
+                    {% elif code == 404 %}bg-gradient-to-r from-blue-400 to-indigo-600
+                    {% elif code == 500 %}bg-gradient-to-r from-orange-400 to-red-500
+                    {% else %}bg-gradient-to-r from-purple-400 to-indigo-600{% endif %}"
+                    style="animation: loadingSlide 2.2s ease-in-out infinite;"></div>
+            </div>
+            <style>
+                @keyframes loadingSlide {
+                    0% { width: 10%; transform: translateX(-100%); }
+                    100% { width: 60%; transform: translateX(200%); }
+                }
+            </style>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 fade-up-delay-2">
+            <a href="{% if user.is_authenticated %}{% if user.user_type == 'student' %}{% url 'student_dashboard' %}{% elif user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}/admin/{% endif %}{% else %}{% url 'login' %}{% endif %}"
+               class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl text-white font-medium gradient-primary hover:opacity-90 shadow-lg transition transform hover:-translate-y-0.5">
+                <i class="fas fa-house mr-2"></i> Go to Dashboard
+            </a>
+            <button onclick="history.back()"
+                    class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl border border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50 transition transform hover:-translate-y-0.5">
+                <i class="fas fa-arrow-left mr-2"></i> Go Back
+            </button>
+        </div>
+
+        <!-- Helpful hints -->
+        <div class="mt-10 text-sm text-gray-500 space-y-1 fade-up-delay-2">
+            {% if code == 404 %}
+                <p><i class="fas fa-lightbulb mr-1 text-yellow-500"></i> Check that the URL is correct or try searching for what you need.</p>
+            {% elif code == 403 %}
+                <p><i class="fas fa-lightbulb mr-1 text-yellow-500"></i> If you believe you should have access, contact your administrator.</p>
+            {% elif code == 500 %}
+                <p><i class="fas fa-lightbulb mr-1 text-yellow-500"></i> Our team has been notified. Please try again in a few minutes.</p>
+            {% else %}
+                <p><i class="fas fa-lightbulb mr-1 text-yellow-500"></i> If this keeps happening, reach out to support.</p>
+            {% endif %}
+            <p class="text-xs text-gray-400 mt-3">Error reference: <code class="bg-gray-100 px-1.5 py-0.5 rounded">{{ code }}-{{ request.path|slice:":20" }}</code></p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Optional: play a soft "bloop" sound on error pages
+    // Uncomment if you want audio feedback:
+    /*
+    document.addEventListener('click', () => {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        } catch (e) {}
+    }, { once: true });
+    */
+</script>
+{% endblock %}

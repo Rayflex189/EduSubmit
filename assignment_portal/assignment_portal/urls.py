@@ -93,3 +93,8 @@ if 'makemigrations' not in sys.argv and 'migrate' not in sys.argv:
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+handler400 = 'submissions.views.custom_400'
+handler403 = 'submissions.views.custom_403'
+handler404 = 'submissions.views.custom_404'
+handler500 = 'submissions.views.custom_500'

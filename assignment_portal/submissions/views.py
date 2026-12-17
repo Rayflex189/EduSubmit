@@ -1118,3 +1118,63 @@ class LecturerViewSet(viewsets.ModelViewSet):
 def logout_view(request):
     logout(request)
     return redirect('login')
+
+# ---------- Custom Error Handlers ----------
+from django.shortcuts import render
+
+
+def _render_error(request, code, title, description):
+    return render(
+        request,
+        'submissions/error.html',
+        {
+            'code': code,
+            'title': title,
+            'description': description,
+        },
+        status=code,
+    )
+
+
+def custom_400(request, exception=None):
+    return _render_error(
+        request,
+        400,
+        'Bad Request',
+        'The request could not be understood by the server. Please check the URL or try again from the dashboard.'
+    )
+
+
+def custom_403(request, exception=None):
+    return _render_error(
+        request,
+        403,
+        'Access Denied',
+        'You don\'t have permission to view this page. If you believe this is a mistake, please contact your administrator.'
+    )
+
+
+def custom_404(request, exception=None):
+    return _render_error(
+        request,
+        404,
+        'Page Not Found',
+        'The page you\'re looking for doesn\'t exist, was moved, or is temporarily unavailable.'
+    )
+
+
+def custom_500(request):
+    return _render_error(
+        request,
+        500,
+        'Server Error',
+        'Something went wrong on our end. Our team has been notified and is working to fix it. Please try again shortly.'
+    )
+
+def csrf_failure(request, reason=""):
+    return _render_error(
+        request,
+        403,
+        'Security Check Failed',
+        'Your session expired or the form was submitted from an outdated page. Please refresh and try again.'
+    )
