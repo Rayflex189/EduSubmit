@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Request Faculty / Department - EduManage Pro{% endblock %}
+
+{% block content_wrapper %}
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8 animate-fade-in">
+
+        <!-- Progress Indicator -->
+        <div class="flex items-center justify-center mb-6">
+            <div class="flex items-center">
+                <div class="h-8 w-8 rounded-full bg-primary-600 text-white flex items-center justify-center">
+                    1
+                </div>
+                <div class="w-16 h-1 bg-primary-600"></div>
+                <div class="h-8 w-8 rounded-full bg-primary-600 text-white flex items-center justify-center">
+                    2
+                </div>
+                <div class="w-16 h-1 bg-primary-600"></div>
+                <div class="h-8 w-8 rounded-full bg-primary-600 text-white flex items-center justify-center">
+                    <i class="fas fa-plus text-xs"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-xl p-8">
+            <div class="text-center mb-6">
+                <div class="mx-auto h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center mb-4">
+                    <i class="fas fa-building-circle-exclamation text-amber-600 text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Request a Faculty / Department</h2>
+                <p class="mt-2 text-gray-600 text-sm">
+                    If your faculty or department isn't listed, fill this out and an admin will review it.
+                </p>
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 p-3 rounded-lg text-sm
+                        {% if message.tags == 'error' %}bg-red-50 border border-red-200 text-red-700
+                        {% elif message.tags == 'warning' %}bg-amber-50 border border-amber-200 text-amber-700
+                        {% else %}bg-blue-50 border border-blue-200 text-blue-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+
+                <!-- Faculty Name -->
+                <div>
+                    <label for="{{ form.requested_faculty_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-university mr-1"></i>
+                        Faculty Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.requested_faculty_name.name }}"
+                           id="{{ form.requested_faculty_name.id_for_label }}"
+                           value="{{ form.requested_faculty_name.value|default_if_none:'' }}"
+                           required
+                           maxlength="255"
+                           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                           placeholder="e.g. Faculty of Science">
+                    {% if form.requested_faculty_name.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.requested_faculty_name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Faculty Code (optional) -->
+                <div>
+                    <label for="{{ form.requested_faculty_code.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-tag mr-1"></i>
+                        Faculty Code <span class="text-gray-400 font-normal">(optional)</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.requested_faculty_code.name }}"
+                           id="{{ form.requested_faculty_code.id_for_label }}"
+                           value="{{ form.requested_faculty_code.value|default_if_none:'' }}"
+                           maxlength="20"
+                           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                           placeholder="e.g. FOS">
+                    {% if form.requested_faculty_code.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.requested_faculty_code.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Department Name -->
+                <div>
+                    <label for="{{ form.requested_department_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-building mr-1"></i>
+                        Department Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.requested_department_name.name }}"
+                           id="{{ form.requested_department_name.id_for_label }}"
+                           value="{{ form.requested_department_name.value|default_if_none:'' }}"
+                           required
+                           maxlength="255"
+                           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                           placeholder="e.g. Computer Science">
+                    {% if form.requested_department_name.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.requested_department_name.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Department Code (optional) -->
+                <div>
+                    <label for="{{ form.requested_department_code.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-tag mr-1"></i>
+                        Department Code <span class="text-gray-400 font-normal">(optional)</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.requested_department_code.name }}"
+                           id="{{ form.requested_department_code.id_for_label }}"
+                           value="{{ form.requested_department_code.value|default_if_none:'' }}"
+                           maxlength="20"
+                           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                           placeholder="e.g. CSC">
+                    {% if form.requested_department_code.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.requested_department_code.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Reason (optional) -->
+                <div>
+                    <label for="{{ form.reason.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-comment-dots mr-1"></i>
+                        Reason <span class="text-gray-400 font-normal">(optional)</span>
+                    </label>
+                    <textarea name="{{ form.reason.name }}"
+                              id="{{ form.reason.id_for_label }}"
+                              rows="3"
+                              class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                              placeholder="Why is this department missing? Any extra context for the admin.">{{ form.reason.value|default_if_none:'' }}</textarea>
+                    {% if form.reason.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.reason.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="flex gap-3 mt-6">
+                    <!-- Smart Back button: goes to complete_student_profile during registration,
+                         or student_profile if already logged in -->
+                    {% if request.session.new_user_id %}
+                        <a href="{% url 'complete_student_profile' %}"
+                           class="flex-1 inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-base font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            Back
+                        </a>
+                    {% else %}
+                        <a href="{% url 'student_profile' %}"
+                           class="flex-1 inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-base font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            Back
+                        </a>
+                    {% endif %}
+
+                    <button type="submit"
+                            class="flex-1 inline-flex items-center justify-center px-4 py-3 border border-transparent text-base font-medium rounded-lg text-white gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        <i class="fas fa-paper-plane mr-2"></i>
+                        Submit Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

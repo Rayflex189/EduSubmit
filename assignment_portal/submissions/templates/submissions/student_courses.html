@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Courses - EduSubmit Portal{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-900">My Courses</h1>
+        <p class="mt-2 text-gray-600">
+            <i class="fas fa-book-open mr-2"></i>
+            Courses registered for {{ student.department.name }} — {{ student.level.name }} Level
+        </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+        {% if active_session %}
+        <span class="inline-flex items-center px-3 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium">
+            <i class="fas fa-calendar mr-2"></i>
+            {{ active_session.name }}{% if active_semester %} • {{ active_semester.get_name_display }}{% endif %}
+        </span>
+        {% endif %}
+        <a href="{% url 'student_dashboard' %}"
+           class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+    {% if courses %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for course in courses %}
+        <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 flex flex-col justify-between hover:shadow-lg transition-shadow">
+            <div>
+                <div class="flex items-start justify-between mb-3">
+                    <span class="px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-xs font-bold">
+                        {{ course.code }}
+                    </span>
+                    <span class="text-xs text-gray-500">{{ course.credit_units }} Units</span>
+                </div>
+                <h2 class="text-lg font-bold text-gray-900 mb-1">{{ course.title }}</h2>
+                {% if course.description %}
+                <p class="text-sm text-gray-600 mb-4 line-clamp-3">{{ course.description }}</p>
+                {% endif %}
+
+                <div class="space-y-1 text-sm text-gray-600 mb-4">
+                    <p><i class="fas fa-user-tie mr-2 text-gray-400"></i>
+                        {% if course.lecturer %}{{ course.lecturer.user.full_name }}{% else %}Not assigned{% endif %}
+                    </p>
+                    <p><i class="fas fa-layer-group mr-2 text-gray-400"></i>{{ course.level.name }} Level</p>
+                    <p><i class="fas fa-tasks mr-2 text-gray-400"></i>{{ course.assignment_count }} Assignment{{ course.assignment_count|pluralize }}</p>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-gray-100 flex gap-2">
+                <a href="{% url 'student_assignments' %}"
+                   class="flex-1 text-center px-3 py-2 text-sm font-medium rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100">
+                    View Assignments
+                </a>
+                <a href="{% url 'upload_assignment' %}"
+                   class="flex-1 text-center px-3 py-2 text-sm font-medium rounded-lg gradient-primary text-white hover:opacity-90">
+                    Upload Work
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-xl shadow-md p-12 text-center">
+        <div class="h-16 w-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-book text-gray-400 text-2xl"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-900">No active courses yet</h3>
+        <p class="text-sm text-gray-500 mt-1">
+            Your courses for this semester will appear here once the admin activates them.
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

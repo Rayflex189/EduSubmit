@@ -30,7 +30,16 @@
                 </p>
             </div>
 
-            <form method="POST" class="space-y-4">
+            <!-- Form-level errors (non-field) -->
+            {% if form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" class="space-y-4" id="profile-form">
                 {% csrf_token %}
                 
                 <!-- Faculty Selection -->
@@ -45,9 +54,15 @@
                             onchange="updateDepartments(this.value)">
                         <option value="">Select Faculty</option>
                         {% for faculty in faculties %}
-                        <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                        <option value="{{ faculty.id }}"
+                            {% if form.faculty.value|stringformat:"s" == faculty.id|stringformat:"s" %}selected{% endif %}>
+                            {{ faculty.name }}
+                        </option>
                         {% endfor %}
                     </select>
+                    {% if form.faculty.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.faculty.errors.0 }}</p>
+                    {% endif %}
                 </div>
 
                 <!-- Department Selection -->
@@ -58,11 +73,35 @@
                     </label>
                     <select name="{{ form.department.name }}" 
                             id="{{ form.department.id_for_label }}"
-                            class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-                            disabled>
+                            class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
                         <option value="">Select Department</option>
-                        <!-- Departments will be populated via JavaScript -->
+                        {# Server-rendered fallback (works without JS and on re-render after validation errors) #}
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}"
+                            {% if form.department.value|stringformat:"s" == dept.id|stringformat:"s" %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
                     </select>
+                    {% if form.department.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.department.errors.0 }}</p>
+                    {% endif %}
+
+                    <!-- Fallback: can't find your department? -->
+                    <div class="mt-2 text-sm">
+                        {% if has_pending_dept_request %}
+                            <p class="text-amber-600">
+                                <i class="fas fa-hourglass-half mr-1"></i>
+                                Your department request is pending admin approval.
+                            </p>
+                        {% else %}
+                            <span class="text-gray-600">Can't find your faculty or department?</span>
+                            <a href="{% url 'request_faculty_department' %}"
+                               class="text-primary-600 hover:underline font-medium">
+                                Request to add it
+                            </a>
+                        {% endif %}
+                    </div>
                 </div>
 
                 <!-- Level Selection -->
@@ -76,9 +115,15 @@
                             class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
                         <option value="">Select Level</option>
                         {% for level in levels %}
-                        <option value="{{ level.id }}">{{ level.name }}</option>
+                        <option value="{{ level.id }}"
+                            {% if form.level.value|stringformat:"s" == level.id|stringformat:"s" %}selected{% endif %}>
+                            {{ level.get_name_display|default:level.name }}
+                        </option>
                         {% endfor %}
                     </select>
+                    {% if form.level.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.level.errors.0 }}</p>
+                    {% endif %}
                 </div>
 
                 <!-- Admission Year -->
@@ -91,11 +136,36 @@
                             id="{{ form.admission_year.id_for_label }}"
                             class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
                         <option value="">Select Year</option>
-                     {% for year in years %}
-<option value="{{ year }}">{{ year }}</option>
-{% endfor %}
+                        {% for year in years %}
+                        <option value="{{ year }}"
+                            {% if form.admission_year.value|stringformat:"s" == year|stringformat:"s" %}selected{% endif %}>
+                            {{ year }}
+                        </option>
+                        {% endfor %}
                     </select>
+                    {% if form.admission_year.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.admission_year.errors.0 }}</p>
+                    {% endif %}
                 </div>
+
+                <!-- Phone number (optional, from the model) -->
+                {% if form.phone_number %}
+                <div>
+                    <label for="{{ form.phone_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-phone mr-1"></i>
+                        Phone Number <span class="text-gray-400 font-normal">(optional)</span>
+                    </label>
+                    <input type="tel"
+                           name="{{ form.phone_number.name }}"
+                           id="{{ form.phone_number.id_for_label }}"
+                           value="{{ form.phone_number.value|default_if_none:'' }}"
+                           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                           placeholder="Phone number">
+                    {% if form.phone_number.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.phone_number.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
 
                 <button type="submit" 
                         class="w-full mt-6 inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
@@ -108,33 +178,52 @@
 </div>
 
 <script>
-    // Update departments based on faculty selection
-    async function updateDepartments(facultyId) {
-        const departmentSelect = document.getElementById('{{ form.department.id_for_label }}');
-        
+    const departmentSelect = document.getElementById('{{ form.department.id_for_label }}');
+    const facultySelect = document.getElementById('{{ form.faculty.id_for_label }}');
+
+    async function updateDepartments(facultyId, preselectedDeptId) {
         if (!facultyId) {
             departmentSelect.innerHTML = '<option value="">Select Department</option>';
-            departmentSelect.disabled = true;
             return;
         }
-        
-        // Fetch departments for the selected faculty
+
+        departmentSelect.innerHTML = '<option value="">Loading…</option>';
+        departmentSelect.disabled = true;
+
         try {
-            const response = await fetch(`/api/departments/?faculty=${facultyId}`);
-            const departments = await response.json();
-            
+            const response = await fetch(`/api/departments/?faculty=${encodeURIComponent(facultyId)}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            // BUG FIX: view returns {"departments": [...]}, not a bare array.
+            const data = await response.json();
+            const departments = Array.isArray(data) ? data : (data.departments || []);
+
             departmentSelect.innerHTML = '<option value="">Select Department</option>';
             departments.forEach(dept => {
                 const option = document.createElement('option');
                 option.value = dept.id;
                 option.textContent = dept.name;
+                if (preselectedDeptId && String(dept.id) === String(preselectedDeptId)) {
+                    option.selected = true;
+                }
                 departmentSelect.appendChild(option);
             });
-            
-            departmentSelect.disabled = false;
         } catch (error) {
             console.error('Error fetching departments:', error);
+            departmentSelect.innerHTML = '<option value="">Failed to load — try again</option>';
+        } finally {
+            departmentSelect.disabled = false;
         }
     }
+
+    // On load: if a faculty is already selected (e.g. after a validation error),
+    // refresh its departments and preserve the chosen department.
+    document.addEventListener('DOMContentLoaded', () => {
+        const initialFaculty = facultySelect.value;
+        const initialDept = '{{ form.department.value|default_if_none:"" }}';
+        if (initialFaculty) {
+            updateDepartments(initialFaculty, initialDept);
+        }
+    });
 </script>
 {% endblock %}

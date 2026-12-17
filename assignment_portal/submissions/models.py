@@ -3,6 +3,8 @@ from cloudinary.models import CloudinaryField
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.contrib.auth import get_user_model
 
+
+
 # ---------- Base User Models ----------
 class BaseUserManager(BaseUserManager):
     def create_user(self, username, password=None, **extra_fields):
@@ -52,6 +54,36 @@ class Faculty(models.Model):
     def __str__(self):
         return self.name
 
+# ---------- Daily Activity & Reward Bonus ----------
+class UserActivity(models.Model):
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='activities')
+    activity_type = models.CharField(max_length=50)  # e.g. 'login', 'upload', 'grade', 'create_assignment'
+    description = models.CharField(max_length=255, blank=True)
+    points = models.IntegerField(default=10)
+    date = models.DateField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.activity_type} (+{self.points})"
+
+
+class DailyReward(models.Model):
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='rewards')
+    date = models.DateField(auto_now_add=True)
+    points = models.IntegerField(default=50)
+    streak = models.IntegerField(default=1)
+    claimed = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ('user', 'date')
+        ordering = ['-date']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.date} (+{self.points} pts, streak {self.streak})"
+
 
 class Department(models.Model):
     faculty = models.ForeignKey(Faculty, on_delete=models.CASCADE, related_name='departments')
@@ -84,55 +116,7 @@ class Level(models.Model):
         return self.name
 
 
-# ---------- Student Profile ----------
-class StudentProfile(models.Model):
-    user = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name='student_profile')
-    matric_number = models.CharField(max_length=20, unique=True)
-    faculty = models.ForeignKey(Faculty, on_delete=models.SET_NULL, null=True, related_name='students')
-    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, related_name='students')
-    level = models.ForeignKey(Level, on_delete=models.SET_NULL, null=True)
-    admission_year = models.IntegerField()
-    phone_number = models.CharField(max_length=15, blank=True)
-    
-    def __str__(self):
-        return f"{self.matric_number} - {self.user.full_name}"
-
-
-# ---------- Lecturer Profile ----------
-class LecturerProfile(models.Model):
-    user = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name='lecturer_profile')
-    staff_id = models.CharField(max_length=20, unique=True)
-    faculty = models.ForeignKey(Faculty, on_delete=models.SET_NULL, null=True, related_name='lecturers')
-    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, related_name='lecturers')
-    designation = models.CharField(max_length=100)
-    bio = models.TextField(blank=True)  # Add this line
-    office_location = models.CharField(max_length=100, blank=True)
-    office_hours = models.TextField(blank=True)
-    phone_extension = models.CharField(max_length=10, blank=True)
-    is_department_head = models.BooleanField(default=False)
-    
-    def __str__(self):
-        return f"{self.staff_id} - {self.user.full_name}"
-
-
-# ---------- Course Model ----------
-class Course(models.Model):
-    code = models.CharField(max_length=10, unique=True)
-    title = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
-    credit_units = models.IntegerField(default=3)
-    deadline = models.DateTimeField(null=True, blank=True, help_text="Assignment submission deadline")
-    department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name='courses')
-    level = models.ForeignKey(Level, on_delete=models.CASCADE, related_name='courses')
-    lecturer = models.ForeignKey(LecturerProfile, on_delete=models.SET_NULL, null=True, 
-                                related_name='courses_teaching')
-    is_active = models.BooleanField(default=True)
-    
-    def __str__(self):
-        return f"{self.code} - {self.title}"
-
-
-# ---------- Academic Session & Semester ----------
+# ---------- Academic Session & Semester (MUST be before Course) ----------
 class AcademicSession(models.Model):
     name = models.CharField(max_length=20, unique=True, help_text="e.g. 2025/2026")
     is_active = models.BooleanField(default=False)
@@ -163,12 +147,108 @@ class Semester(models.Model):
         super().save(*args, **kwargs)
 
 
+# ---------- Student Profile ----------
+class StudentProfile(models.Model):
+    user = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name='student_profile')
+    matric_number = models.CharField(max_length=20, unique=True)
+    faculty = models.ForeignKey(Faculty, on_delete=models.SET_NULL, null=True, related_name='students')
+    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, related_name='students')
+    level = models.ForeignKey(Level, on_delete=models.SET_NULL, null=True)
+    admission_year = models.IntegerField()
+    phone_number = models.CharField(max_length=15, blank=True)
+    
+    def __str__(self):
+        return f"{self.matric_number} - {self.user.full_name}"
+
+
+# ---------- Lecturer Profile ----------
+class LecturerProfile(models.Model):
+    user = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name='lecturer_profile')
+    staff_id = models.CharField(max_length=20, unique=True)
+    faculty = models.ForeignKey(Faculty, on_delete=models.SET_NULL, null=True, related_name='lecturers')
+    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, related_name='lecturers')
+    designation = models.CharField(max_length=100)
+    bio = models.TextField(blank=True)
+    office_location = models.CharField(max_length=100, blank=True)
+    office_hours = models.TextField(blank=True)
+    phone_extension = models.CharField(max_length=10, blank=True)
+    is_department_head = models.BooleanField(default=False)
+    
+    def __str__(self):
+        return f"{self.staff_id} - {self.user.full_name}"
+
+
+# ---------- Course Model ----------
+class Course(models.Model):
+    code = models.CharField(max_length=10, unique=True)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    credit_units = models.IntegerField(default=3)
+    deadline = models.DateTimeField(null=True, blank=True, help_text="Assignment submission deadline")
+    department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name='courses')
+    level = models.ForeignKey(Level, on_delete=models.CASCADE, related_name='courses')
+    lecturer = models.ForeignKey(
+        LecturerProfile, on_delete=models.SET_NULL, null=True,
+        related_name='courses_teaching'
+    )
+    session = models.ForeignKey(
+        AcademicSession, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='courses'
+    )
+    semester = models.ForeignKey(
+        Semester, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='courses'
+    )
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.code} - {self.title}"
+
+
+# ---------- Faculty / Department Request ----------
+class FacultyDepartmentRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+
+    student = models.ForeignKey(
+        'StudentProfile', on_delete=models.CASCADE, related_name='dept_requests'
+    )
+    requested_faculty_name = models.CharField(max_length=255)
+    requested_faculty_code = models.CharField(max_length=20, blank=True)
+    requested_department_name = models.CharField(max_length=255)
+    requested_department_code = models.CharField(max_length=20, blank=True)
+    reason = models.TextField(blank=True)
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    admin_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        UserProfile, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='reviewed_dept_requests'
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.requested_department_name} ({self.student.matric_number})"
+
+
 # ---------- Assignment Model (Lecturer Prompt) ----------
 class Assignment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='assignments')
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    file = CloudinaryField('file', null=True, blank=True, help_text="Supporting document or instructions")
+    file = CloudinaryField(
+        'file',
+        null=True, blank=True,
+        resource_type='raw',
+        help_text="Supporting document or instructions"
+    )
     session = models.ForeignKey(AcademicSession, on_delete=models.CASCADE, related_name='assignments')
     semester = models.ForeignKey(Semester, on_delete=models.CASCADE, related_name='assignments')
     deadline = models.DateTimeField(help_text="Due date and time")
@@ -192,7 +272,11 @@ class Submission(models.Model):
     ]
     assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name='submissions')
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name='submissions')
-    file = CloudinaryField('file', null=True, blank=True)
+    file = CloudinaryField(
+        'file',
+        null=True, blank=True,
+        resource_type='raw'
+    )
     date_uploaded = models.DateTimeField(auto_now_add=True)
     submission_date = models.DateTimeField(auto_now=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')

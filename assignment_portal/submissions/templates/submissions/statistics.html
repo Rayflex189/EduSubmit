@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Statistics - EduSubmit Portal{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-900">Your Activity & Rewards</h1>
+        <p class="mt-2 text-gray-600">
+            <i class="fas fa-chart-line mr-2"></i>
+            Track your progress and claim daily rewards
+        </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+        {% if not stats.claimed_today %}
+        <button id="claimBtn" onclick="claimBonus()"
+                class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-white gradient-primary hover:opacity-90 shadow">
+            <i class="fas fa-gift mr-2"></i> Claim Daily Bonus
+        </button>
+        {% else %}
+        <span class="inline-flex items-center px-4 py-2 rounded-lg bg-green-50 text-green-700 border border-green-200 text-sm font-medium">
+            <i class="fas fa-check-circle mr-2"></i> Bonus Claimed Today
+        </span>
+        {% endif %}
+        <a href="{% if user.user_type == 'student' %}{% url 'student_dashboard' %}{% else %}{% url 'lecturer_dashboard' %}{% endif %}"
+           class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+            <i class="fas fa-arrow-left mr-2"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in space-y-6">
+
+    <!-- Top Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gradient-to-br from-primary-600 to-indigo-600 text-white rounded-xl shadow-lg p-6">
+            <p class="text-xs uppercase tracking-wider opacity-80">Total Points</p>
+            <p class="text-4xl font-bold mt-2">{{ stats.total_points }}</p>
+            <p class="text-xs mt-2 opacity-75">Across all activity & bonuses</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs uppercase text-gray-500">Current Streak</p>
+                    <p class="text-4xl font-bold text-orange-600 mt-2">{{ stats.current_streak }} <span class="text-base font-medium">days</span></p>
+                </div>
+                <i class="fas fa-fire text-4xl text-orange-400"></i>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Keep engaging daily to grow your streak</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs uppercase text-gray-500">Activities Logged</p>
+                    <p class="text-4xl font-bold text-blue-600 mt-2">{{ stats.total_activities }}</p>
+                </div>
+                <i class="fas fa-clipboard-list text-4xl text-blue-400"></i>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Uploads, grades, logins, and more</p>
+        </div>
+    </div>
+
+    <!-- Daily Activity Chart -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <i class="fas fa-chart-bar mr-2 text-primary-500"></i>
+            Last 7 Days Activity
+        </h3>
+        <div class="flex items-end justify-between gap-3 h-48">
+            {% for day in stats.daily_data %}
+            <div class="flex-1 flex flex-col items-center">
+                <div class="w-full bg-gray-100 rounded-t-md relative" style="height: 100%;">
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-primary-600 to-primary-400 rounded-t-md transition-all"
+                         style="height: {% if day.count > 0 %}{{ day.count }}0px{% else %}4px{% endif %};">
+                    </div>
+                </div>
+                <p class="text-xs font-medium text-gray-700 mt-2">{{ day.date }}</p>
+                <p class="text-[10px] text-gray-500">{{ day.count }} act.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Activity Breakdown -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Activity Breakdown</h3>
+            {% if stats.type_breakdown %}
+            <ul class="space-y-3">
+                {% for type, count in stats.type_breakdown.items %}
+                <li class="flex items-center justify-between">
+                    <span class="text-sm text-gray-700 capitalize">
+                        <i class="fas fa-circle text-primary-500 text-xs mr-2"></i>
+                        {{ type|cut:"_" }}
+                    </span>
+                    <span class="text-sm font-bold text-gray-900">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-sm text-gray-500">No activity yet. Start uploading or grading!</p>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity Log -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+            {% if user.activities.all %}
+            <ul class="space-y-3 max-h-64 overflow-y-auto">
+                {% for act in user.activities.all|slice:":10" %}
+                <li class="flex items-start gap-3 text-sm">
+                    <div class="h-8 w-8 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-bolt text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-800">{{ act.description|default:act.activity_type }}</p>
+                        <p class="text-xs text-gray-400">{{ act.created_at|timesince }} ago • +{{ act.points }} pts</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-sm text-gray-500">No recent activity.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Bonus Info -->
+    <div class="bg-yellow-50 border-l-4 border-yellow-400 rounded-r-lg p-5">
+        <h3 class="font-semibold text-yellow-800 mb-2 flex items-center">
+            <i class="fas fa-gift mr-2"></i> How Daily Rewards Work
+        </h3>
+        <ul class="text-sm text-yellow-700 space-y-1">
+            <li>• Log in daily to keep your <strong>streak</strong> alive.</li>
+            <li>• Day 1 = 50 pts, increasing by 10 pts per streak day (max 110/day at 7+ streak).</li>
+            <li>• Uploading assignments, grading, or creating tasks also gives bonus points.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+async function claimBonus() {
+    const res = await fetch("{% url 'claim_daily_bonus' %}", {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    });
+    const data = await res.json();
+    if (data.success) {
+        if (window.EduSubmit?.showNotification) {
+            window.EduSubmit.showNotification(data.message, 'success', 5000);
+        } else {
+            alert(data.message);
+        }
+        setTimeout(() => location.reload(), 1200);
+    } else {
+        if (window.EduSubmit?.showNotification) {
+            window.EduSubmit.showNotification(data.message || 'Already claimed today', 'info', 3000);
+        }
+    }
+}
+</script>
+{% endblock %}

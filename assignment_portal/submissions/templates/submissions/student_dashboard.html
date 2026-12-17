@@ -26,10 +26,7 @@
     .grade-d { background-color: #ef4444; color: white; }
     .grade-f { background-color: #6b7280; color: white; }
     
-    .progress-ring {
-        transform: rotate(-90deg);
-    }
-    
+    .progress-ring { transform: rotate(-90deg); }
     .progress-ring-circle {
         stroke-dasharray: 283;
         stroke-dashoffset: 283;
@@ -37,10 +34,7 @@
         stroke-linecap: round;
     }
     
-    .floating-action {
-        animation: float 3s ease-in-out infinite;
-    }
-    
+    .floating-action { animation: float 3s ease-in-out infinite; }
     @keyframes float {
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-10px); }
@@ -69,7 +63,7 @@
             <i class="fas fa-plus-circle mr-2"></i>
             New Assignment
         </a>
-        <a href="" 
+        <a href="{% url 'student_assignments' %}" 
            class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
             <i class="fas fa-book mr-2"></i>
             My Courses
@@ -96,19 +90,19 @@
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
                     <div>
                         <p class="text-sm text-primary-200">Faculty</p>
-                        <p class="font-semibold">{{ student.faculty.name }}</p>
+                        <p class="font-semibold">{{ student.faculty.name|default:"—" }}</p>
                     </div>
                     <div>
                         <p class="text-sm text-primary-200">Department</p>
-                        <p class="font-semibold">{{ student.department.name }}</p>
+                        <p class="font-semibold">{{ student.department.name|default:"—" }}</p>
                     </div>
                     <div>
                         <p class="text-sm text-primary-200">Level</p>
-                        <p class="font-semibold">{{ student.level.name }}</p>
+                        <p class="font-semibold">{{ student.level.name|default:"—" }}</p>
                     </div>
                     <div>
                         <p class="text-sm text-primary-200">Admission Year</p>
-                        <p class="font-semibold">{{ student.admission_year }}</p>
+                        <p class="font-semibold">{{ student.admission_year|default:"—" }}</p>
                     </div>
                 </div>
             </div>
@@ -201,15 +195,15 @@
                         </h2>
                         <div class="flex space-x-2">
                             <button onclick="filterAssignments('all')" 
-                                    class="px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors">
+                                    class="filter-btn px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors">
                                 All
                             </button>
                             <button onclick="filterAssignments('pending')" 
-                                    class="px-3 py-1 text-sm font-medium rounded-full bg-yellow-100 text-yellow-800 hover:bg-yellow-200 transition-colors">
+                                    class="filter-btn px-3 py-1 text-sm font-medium rounded-full bg-yellow-100 text-yellow-800 hover:bg-yellow-200 transition-colors">
                                 Pending
                             </button>
                             <button onclick="filterAssignments('graded')" 
-                                    class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800 hover:bg-green-200 transition-colors">
+                                    class="filter-btn px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800 hover:bg-green-200 transition-colors">
                                 Graded
                             </button>
                         </div>
@@ -263,8 +257,14 @@
                                         </div>
                                         
                                         <div class="flex items-center space-x-2">
-                                            {% if assignment.feedback %}
-                                            <button onclick="showFeedback('{{ assignment.id }}')" 
+                                            {% if assignment.feedback or assignment.grade %}
+                                            <button type="button"
+                                                    onclick="showFeedbackFromButton(this)"
+                                                    data-title="{{ assignment.assignment.title|escapejs }}"
+                                                    data-grade="{{ assignment.grade|default:'N/A'|escapejs }}"
+                                                    data-lecturer="{{ assignment.graded_by.user.full_name|default:'Lecturer'|escapejs }}"
+                                                    data-date="{{ assignment.graded_date|date:'F j, Y'|default:'—'|escapejs }}"
+                                                    data-feedback="{{ assignment.feedback|default:'No feedback provided.'|escapejs }}"
                                                     class="inline-flex items-center text-sm text-primary-600 hover:text-primary-800">
                                                 <i class="fas fa-comment-alt mr-1"></i>
                                                 View Feedback
@@ -345,7 +345,7 @@
                     </div>
                     
                     <div class="mt-4">
-                        <a href="{% url 'student_dashboard' %}" 
+                        <a href="{% url 'student_assignments' %}" 
                            class="w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg text-white gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                             <i class="fas fa-list mr-2"></i>
                             View All Courses
@@ -424,7 +424,7 @@
                             <span class="text-xs text-gray-500">New assignment</span>
                         </a>
                         
-                        <a href="" 
+                        <a href="{% url 'student_assignments' %}" 
                            class="flex flex-col items-center p-4 bg-green-50 rounded-lg hover:bg-green-100 transition-colors group">
                             <div class="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center mb-3 group-hover:bg-green-200 transition-colors">
                                 <i class="fas fa-history text-green-600 text-xl"></i>
@@ -433,22 +433,22 @@
                             <span class="text-xs text-gray-500">View all submissions</span>
                         </a>
                         
-                        <a href="" 
+                        <a href="{% url 'student_profile' %}" 
                            class="flex flex-col items-center p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors group">
                             <div class="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center mb-3 group-hover:bg-purple-200 transition-colors">
-                                <i class="fas fa-calendar-alt text-purple-600 text-xl"></i>
+                                <i class="fas fa-user text-purple-600 text-xl"></i>
                             </div>
-                            <span class="text-sm font-medium text-gray-900">Schedule</span>
-                            <span class="text-xs text-gray-500">Course timetable</span>
+                            <span class="text-sm font-medium text-gray-900">Profile</span>
+                            <span class="text-xs text-gray-500">Edit your details</span>
                         </a>
                         
-                        <a href="" 
+                        <a href="{% url 'notifications_list' %}" 
                            class="flex flex-col items-center p-4 bg-red-50 rounded-lg hover:bg-red-100 transition-colors group">
                             <div class="h-12 w-12 rounded-full bg-red-100 flex items-center justify-center mb-3 group-hover:bg-red-200 transition-colors">
-                                <i class="fas fa-cog text-red-600 text-xl"></i>
+                                <i class="fas fa-bell text-red-600 text-xl"></i>
                             </div>
-                            <span class="text-sm font-medium text-gray-900">Settings</span>
-                            <span class="text-xs text-gray-500">Profile & preferences</span>
+                            <span class="text-sm font-medium text-gray-900">Alerts</span>
+                            <span class="text-xs text-gray-500">Notifications</span>
                         </a>
                     </div>
                 </div>
@@ -471,9 +471,7 @@
         </div>
         
         <div class="p-6 overflow-y-auto">
-            <div id="feedbackContent">
-                <!-- Feedback content will be loaded here -->
-            </div>
+            <div id="feedbackContent"></div>
         </div>
         
         <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end">
@@ -491,70 +489,41 @@
     // Filter assignments
     function filterAssignments(status) {
         const rows = document.querySelectorAll('.assignment-row');
-        const buttons = document.querySelectorAll('.filter-btn');
-        
-        // Update active button
-        buttons.forEach(btn => {
-            if (btn.textContent.trim().toLowerCase().includes(status)) {
-                btn.classList.add('bg-primary-600', 'text-white');
-                btn.classList.remove('bg-primary-100', 'text-primary-800');
-            } else {
-                btn.classList.remove('bg-primary-600', 'text-white');
-                btn.classList.add('bg-primary-100', 'text-primary-800');
-            }
-        });
-        
-        // Filter rows
         rows.forEach(row => {
             if (status === 'all' || row.dataset.status === status) {
                 row.style.display = 'block';
-                row.classList.add('animate-slide-in');
             } else {
                 row.style.display = 'none';
             }
         });
     }
     
-    // Show feedback modal
-    function showFeedback(assignmentId) {
+    // Show feedback modal using the data attributes from the clicked button
+    function showFeedbackFromButton(button) {
         const modal = document.getElementById('feedbackModal');
         const content = document.getElementById('feedbackContent');
         
-        // In a real application, you would fetch feedback from the server
-        // For now, we'll show a placeholder
-        const feedbackData = {
-            '1': {
-                title: 'Introduction to Programming Assignment',
-                grade: 'A',
-                lecturer: 'Dr. Jane Lecturer',
-                date: 'March 15, 2024',
-                feedback: 'Excellent work! Your code demonstrates a strong understanding of basic programming concepts. The structure is clean and well-organized. Some suggestions for improvement: Consider adding more comments for complex sections and implement error handling. Overall, great job!'
-            }
-        };
-        
-        const feedback = feedbackData[assignmentId] || {
-            title: 'Assignment Feedback',
-            grade: 'N/A',
-            lecturer: 'Lecturer',
-            date: 'Date',
-            feedback: 'No detailed feedback available for this assignment.'
-        };
+        const title = button.dataset.title || 'Assignment';
+        const grade = button.dataset.grade || 'N/A';
+        const lecturer = button.dataset.lecturer || 'Lecturer';
+        const date = button.dataset.date || '—';
+        const feedback = button.dataset.feedback || 'No feedback provided.';
         
         content.innerHTML = `
             <div class="mb-6">
-                <h4 class="text-lg font-medium text-gray-900 mb-2">${feedback.title}</h4>
-                <div class="flex items-center space-x-4 text-sm text-gray-500 mb-4">
+                <h4 class="text-lg font-medium text-gray-900 mb-2">${title}</h4>
+                <div class="flex items-center space-x-4 text-sm text-gray-500 mb-4 flex-wrap gap-y-2">
                     <span class="flex items-center">
                         <i class="fas fa-graduation-cap mr-1"></i>
-                        Grade: <span class="font-bold ml-1">${feedback.grade}</span>
+                        Grade: <span class="font-bold ml-1 text-gray-900">${grade}</span>
                     </span>
                     <span class="flex items-center">
                         <i class="fas fa-user-tie mr-1"></i>
-                        ${feedback.lecturer}
+                        ${lecturer}
                     </span>
                     <span class="flex items-center">
                         <i class="fas fa-calendar-alt mr-1"></i>
-                        ${feedback.date}
+                        ${date}
                     </span>
                 </div>
             </div>
@@ -564,7 +533,7 @@
                     <i class="fas fa-comment-dots mr-2"></i>
                     Lecturer's Feedback
                 </h5>
-                <p class="text-blue-800 whitespace-pre-wrap">${feedback.feedback}</p>
+                <p class="text-blue-800 whitespace-pre-wrap">${feedback}</p>
             </div>
             
             <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
@@ -601,66 +570,25 @@
         const progressCircle = document.getElementById('progressCircle');
         if (progressCircle) {
             const offset = progressCircle.style.strokeDashoffset;
-            progressCircle.style.strokeDashoffset = '283'; // Start from full
+            progressCircle.style.strokeDashoffset = '283';
             setTimeout(() => {
                 progressCircle.style.strokeDashoffset = offset;
             }, 300);
         }
         
-        // Add hover effects to assignment cards
         const cards = document.querySelectorAll('.assignment-card');
         cards.forEach(card => {
-            card.addEventListener('mouseenter', () => {
-                card.classList.add('shadow-lg');
-            });
-            card.addEventListener('mouseleave', () => {
-                card.classList.remove('shadow-lg');
-            });
+            card.addEventListener('mouseenter', () => card.classList.add('shadow-lg'));
+            card.addEventListener('mouseleave', () => card.classList.remove('shadow-lg'));
         });
-        
-        // Show welcome notification
-        setTimeout(() => {
-            showNotification('Welcome to your student dashboard!', 'info');
-        }, 1000);
     });
     
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-        // Ctrl+Shift+N for new assignment
         if (e.ctrlKey && e.shiftKey && e.key === 'N') {
             window.location.href = "{% url 'upload_assignment' %}";
             e.preventDefault();
         }
-        // Ctrl+Shift+V for view all
-        if (e.ctrlKey && e.shiftKey && e.key === 'V') {
-            window.location.href = "";
-            e.preventDefault();
-        }
-        // Ctrl+Shift+C for courses
-        if (e.ctrlKey && e.shiftKey && e.key === 'C') {
-            window.location.href = "";
-            e.preventDefault();
-        }
     });
-    
-    // Auto-refresh stats every 30 seconds (optional)
-    // setInterval(() => {
-    //     fetch('/api/student/stats/')
-    //         .then(response => response.json())
-    //         .then(data => {
-    //             // Update stats cards
-    //             updateStats(data);
-    //         });
-    // }, 30000);
-    
-    // function updateStats(data) {
-    //     // Update stat cards with new data
-    //     document.querySelectorAll('.stat-card .text-2xl').forEach((el, index) => {
-    //         const stats = [data.total_assignments, data.pending_assignments, data.graded_assignments, data.total_courses];
-    //         if (stats[index] !== undefined) {
-    //             el.textContent = stats[index];
-    //         }
-    //     });
-    // }
 </script>
 {% endblock %}

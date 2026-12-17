@@ -1,11 +1,14 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.utils.translation import gettext_lazy as _
-import os  # Added for file validation
+from django.utils import timezone
+import os
 from .models import (
-    UserProfile, StudentProfile, LecturerProfile, 
-    Faculty, Department, Level, Assignment, Submission, Grade, AcademicSession, Semester
+    UserProfile, StudentProfile, LecturerProfile,
+    Faculty, Department, Level, Course, Assignment, Submission, Grade,
+    AcademicSession, Semester, FacultyDepartmentRequest,
 )
+
 
 class UserRegistrationForm(UserCreationForm):
     USER_TYPE_CHOICES = [
@@ -56,17 +59,16 @@ class UserRegistrationForm(UserCreationForm):
         })
     )
     
-    admission_year = forms.IntegerField(  # ADD THIS FIELD
+    admission_year = forms.IntegerField(
         required=False,
         widget=forms.NumberInput(attrs={
             'class': 'form-input',
             'placeholder': 'Admission year (e.g., 2023)',
             'min': '2000',
-            'max': '2026'
         })
     )
     
-    phone_number = forms.CharField(  # ADD THIS FIELD
+    phone_number = forms.CharField(
         max_length=15,
         required=False,
         widget=forms.TextInput(attrs={
@@ -97,6 +99,10 @@ class UserRegistrationForm(UserCreationForm):
     class Meta:
         model = UserProfile
         fields = ['username', 'email', 'full_name', 'user_type', 'password1', 'password2']
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['admission_year'].widget.attrs['max'] = str(timezone.now().year)
     
     def clean_email(self):
         email = self.cleaned_data.get('email')
@@ -130,7 +136,7 @@ class UserRegistrationForm(UserCreationForm):
                 elif StudentProfile.objects.filter(matric_number=matric_number).exists():
                     self.add_error('matric_number', 'This matric number is already registered.')
             
-            if not admission_year:  # Validate admission_year is provided
+            if not admission_year:
                 self.add_error('admission_year', 'Admission year is required for students.')
         
         elif user_type == 'lecturer':
@@ -154,26 +160,24 @@ class UserRegistrationForm(UserCreationForm):
         
         if commit:
             user.save()
-            # Create profile based on user type
             if user.user_type == 'student':
                 StudentProfile.objects.create(
                     user=user,
                     matric_number=self.cleaned_data.get('matric_number', ''),
-                    admission_year=self.cleaned_data.get('admission_year'),  # ADD THIS LINE
-                    phone_number=self.cleaned_data.get('phone_number', '')    # ADD THIS LINE
-                    # Note: faculty, department, level will be set in the complete_profile step
+                    admission_year=self.cleaned_data.get('admission_year'),
+                    phone_number=self.cleaned_data.get('phone_number', '')
                 )
             elif user.user_type == 'lecturer':
                 LecturerProfile.objects.create(
                     user=user,
                     staff_id=self.cleaned_data.get('staff_id', ''),
                     designation=self.cleaned_data.get('designation', 'Lecturer')
-                    # Note: faculty, department, etc. will be set in the complete_profile step
                 )
                 user.is_staff = True
                 user.save()
         
         return user
+
 
 class CustomLoginForm(AuthenticationForm):
     username = forms.CharField(
@@ -238,15 +242,14 @@ class StudentProfileForm(forms.ModelForm):
     
     class Meta:
         model = StudentProfile
-        fields = ['faculty', 'department', 'level', 'admission_year', 'phone_number']  # Changed from 'phone' to 'phone_number'
+        fields = ['faculty', 'department', 'level', 'admission_year', 'phone_number']
         widgets = {
             'admission_year': forms.NumberInput(attrs={
                 'class': 'form-input',
                 'placeholder': 'e.g., 2023',
                 'min': '2000',
-                'max': '{% now "Y" %}'
             }),
-            'phone_number': forms.TextInput(attrs={  # Changed from 'phone' to 'phone_number'
+            'phone_number': forms.TextInput(attrs={
                 'class': 'form-input',
                 'placeholder': 'Phone number'
             }),
@@ -254,13 +257,15 @@ class StudentProfileForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Filter departments based on selected faculty
+        self.fields['admission_year'].widget.attrs['max'] = timezone.now().year
+        
         if 'faculty' in self.data:
             try:
                 faculty_id = int(self.data.get('faculty'))
                 self.fields['department'].queryset = Department.objects.filter(faculty_id=faculty_id)
             except (ValueError, TypeError):
                 pass
+
 
 class LecturerProfileForm(forms.ModelForm):
     faculty = forms.ModelChoiceField(
@@ -286,13 +291,8 @@ class LecturerProfileForm(forms.ModelForm):
     class Meta:
         model = LecturerProfile
         fields = [
-            'staff_id', 
-            'faculty', 
-            'department', 
-            'designation', 
-            'office_location',  # Changed from 'office'
-            'office_hours',      # You might want to add this too
-            'phone_extension',   # Changed from 'phone'
+            'staff_id', 'faculty', 'department', 'designation',
+            'office_location', 'office_hours', 'phone_extension',
             'is_department_head'
         ]
         widgets = {
@@ -304,16 +304,16 @@ class LecturerProfileForm(forms.ModelForm):
                 'class': 'form-input',
                 'placeholder': 'e.g., Senior Lecturer, Professor'
             }),
-            'office_location': forms.TextInput(attrs={  # Changed from 'office'
+            'office_location': forms.TextInput(attrs={
                 'class': 'form-input',
                 'placeholder': 'Office location'
             }),
-            'office_hours': forms.Textarea(attrs={      # Added this
+            'office_hours': forms.Textarea(attrs={
                 'class': 'form-textarea',
                 'placeholder': 'e.g., Monday 10am-12pm, Wednesday 2pm-4pm',
                 'rows': 3
             }),
-            'phone_extension': forms.TextInput(attrs={  # Changed from 'phone'
+            'phone_extension': forms.TextInput(attrs={
                 'class': 'form-input',
                 'placeholder': 'Phone extension'
             }),
@@ -324,13 +324,86 @@ class LecturerProfileForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Filter departments based on selected faculty
         if 'faculty' in self.data:
             try:
                 faculty_id = int(self.data.get('faculty'))
                 self.fields['department'].queryset = Department.objects.filter(faculty_id=faculty_id)
             except (ValueError, TypeError):
                 pass
+
+
+# ---------- Faculty / Department Request Form ----------
+class FacultyDepartmentRequestForm(forms.ModelForm):
+    class Meta:
+        model = FacultyDepartmentRequest
+        fields = [
+            'requested_faculty_name',
+            'requested_faculty_code',
+            'requested_department_name',
+            'requested_department_code',
+            'reason',
+        ]
+        widgets = {
+            'requested_faculty_name': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'e.g. Faculty of Science'
+            }),
+            'requested_faculty_code': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'e.g. FOS (optional)'
+            }),
+            'requested_department_name': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'e.g. Computer Science'
+            }),
+            'requested_department_code': forms.TextInput(attrs={
+                'class': 'form-input',
+                'placeholder': 'e.g. CSC (optional)'
+            }),
+            'reason': forms.Textarea(attrs={
+                'class': 'form-textarea',
+                'rows': 3,
+                'placeholder': 'Optional: explain why this department is missing'
+            }),
+        }
+
+    def clean_requested_faculty_name(self):
+        name = self.cleaned_data.get('requested_faculty_name', '').strip()
+        if not name:
+            raise forms.ValidationError("Faculty name is required.")
+        return name
+
+    def clean_requested_department_name(self):
+        name = self.cleaned_data.get('requested_department_name', '').strip()
+        if not name:
+            raise forms.ValidationError("Department name is required.")
+        return name
+
+    def clean(self):
+        cleaned_data = super().clean()
+        faculty_name = cleaned_data.get('requested_faculty_name', '').strip()
+        dept_name = cleaned_data.get('requested_department_name', '').strip()
+
+        if faculty_name and dept_name:
+            existing = Department.objects.filter(
+                faculty__name__iexact=faculty_name,
+                name__iexact=dept_name,
+            ).exists()
+            if existing:
+                raise forms.ValidationError(
+                    f"'{dept_name}' already exists under '{faculty_name}'. "
+                    "Please select it from the dropdown instead of requesting it."
+                )
+
+        cleaned_data['requested_faculty_code'] = (
+            cleaned_data.get('requested_faculty_code') or ''
+        ).strip().upper()
+        cleaned_data['requested_department_code'] = (
+            cleaned_data.get('requested_department_code') or ''
+        ).strip().upper()
+
+        return cleaned_data
+
 
 class AssignmentForm(forms.ModelForm):
     class Meta:
@@ -363,6 +436,8 @@ class AssignmentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if lecturer:
             self.fields['course'].queryset = Course.objects.filter(lecturer=lecturer)
+        else:
+            self.fields['course'].queryset = Course.objects.none()
         self.fields['session'].queryset = AcademicSession.objects.all()
         self.fields['semester'].queryset = Semester.objects.all()
 
@@ -380,12 +455,10 @@ class SubmissionForm(forms.ModelForm):
     def clean_file(self):
         file = self.cleaned_data.get('file')
         if file:
-            # Validate file size (20MB)
             max_size = 20 * 1024 * 1024  # 20MB
             if file.size > max_size:
                 raise forms.ValidationError("File size must not exceed 20MB.")
             
-            # Validate file type
             allowed_extensions = ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.txt', '.zip', '.rar']
             ext = os.path.splitext(file.name)[1].lower()
             if ext not in allowed_extensions:
@@ -405,6 +478,7 @@ class GradeAssignmentForm(forms.ModelForm):
     score = forms.DecimalField(
         min_value=0,
         max_value=100,
+        required=False,
         widget=forms.NumberInput(attrs={
             'class': 'form-input',
             'step': '0.1'
@@ -416,6 +490,7 @@ class GradeAssignmentForm(forms.ModelForm):
         fields = ['grade', 'score', 'feedback']
         widgets = {
             'grade': forms.Select(choices=[
+                ('', 'Select Grade'),
                 ('A', 'A'),
                 ('B', 'B'),
                 ('C', 'C'),
@@ -428,6 +503,28 @@ class GradeAssignmentForm(forms.ModelForm):
                 'placeholder': 'Provide feedback to the student'
             }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['grade'].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        status = cleaned_data.get('status')
+        grade = cleaned_data.get('grade')
+        score = cleaned_data.get('score')
+
+        if status == 'graded':
+            if not grade:
+                self.add_error('grade', 'Grade is required when setting status to Graded.')
+            if score is None:
+                self.add_error('score', 'Score is required when setting status to Graded.')
+        else:
+            if (grade and score is None) or (not grade and score is not None):
+                raise forms.ValidationError(
+                    'Please provide both a grade letter and score, or leave both empty when changing status.'
+                )
+        return cleaned_data
 
 
 class StudentProfileEditForm(forms.ModelForm):
@@ -487,7 +584,6 @@ class StudentProfileEditForm(forms.ModelForm):
             if password != confirm_password:
                 self.add_error('confirm_password', 'Passwords do not match.')
 
-        # Email uniqueness check
         email = cleaned_data.get('email')
         if email:
             qs = UserProfile.objects.filter(email=email)
