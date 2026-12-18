@@ -338,8 +338,78 @@ def register(request):
     return render(request, 'registration/register.html', {'form': form})
 
 
-def complete_student_profile(request):
+
+def department_list(request):
+    faculty_id = request.GET.get('faculty')
+    qs = Department.objects.all()
+    if faculty_id:
+        qs = qs.filter(faculty_id=faculty_id)
+    data = [
+        {'id': d.id, 'name': d.name, 'code': d.code, 'faculty_id': d.faculty_id}
+        for d in qs.order_by('name')
+    ]
+    return JsonResponse({'departments': data})
+
+def complete_lecturer_profile(request):
+    # 1. Primary: new registration flow via session
     user_id = request.session.get('new_user_id')
+
+    # 2. Fallback: logged-in Google user whose profile is not yet complete
+    if not user_id and request.user.is_authenticated and hasattr(request.user, 'lecturer_profile'):
+        user_id = request.user.id
+
+    if not user_id:
+        return redirect('register')
+
+    user = get_object_or_404(UserProfile, id=user_id)
+
+    # Guard: profile already complete → go to dashboard
+    if user.lecturer_profile.department_id and user.lecturer_profile.designation:
+        if request.user.is_authenticated and request.user.id == user.id:
+            request.session.pop('new_user_id', None)
+            return redirect('lecturer_dashboard')
+        request.session.pop('new_user_id', None)
+        messages.info(request, 'Your profile is already complete. Please log in.')
+        return redirect('login')
+
+    if request.method == 'POST':
+        form = LecturerProfileForm(request.POST, instance=user.lecturer_profile)
+        if form.is_valid():
+            form.save()
+            user.is_staff = True
+            user.save()
+
+            # Only log in fresh if the user was not already authenticated
+            if not request.user.is_authenticated:
+                login(request, user)
+
+            request.session.pop('new_user_id', None)
+            log_activity(user, 'profile_complete', 'Completed lecturer profile', points=25)
+            messages.success(request, f'Welcome, {user.full_name}! Your profile is complete.')
+            return redirect('lecturer_dashboard')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+    else:
+        form = LecturerProfileForm(instance=user.lecturer_profile)
+
+    context = {
+        'user': user,
+        'form': form,
+        'faculties': Faculty.objects.all(),
+        'departments': Department.objects.all(),
+    }
+    return render(request, 'submissions/complete_lecturer_profile.html', context)
+
+def complete_student_profile(request):
+    # 1. Primary: new registration flow via session
+    user_id = request.session.get('new_user_id')
+
+    # 2. Fallback: logged-in Google user whose profile is not yet complete
+    if not user_id and request.user.is_authenticated and hasattr(request.user, 'student_profile'):
+        user_id = request.user.id
+
     if not user_id:
         return redirect('register')
 
@@ -347,12 +417,12 @@ def complete_student_profile(request):
     current_year = timezone.now().year
     years = [str(year) for year in range(current_year, current_year - 6, -1)]
 
-    # Guard against re-completing profile
+    # Guard: profile already complete → go to dashboard
     if user.student_profile.department_id and user.student_profile.level_id:
         if request.user.is_authenticated and request.user.id == user.id:
-            del request.session['new_user_id']
+            request.session.pop('new_user_id', None)
             return redirect('student_dashboard')
-        del request.session['new_user_id']
+        request.session.pop('new_user_id', None)
         messages.info(request, 'Your profile is already complete. Please log in.')
         return redirect('login')
 
@@ -360,8 +430,12 @@ def complete_student_profile(request):
         form = StudentProfileForm(request.POST, instance=user.student_profile)
         if form.is_valid():
             form.save()
-            del request.session['new_user_id']
-            login(request, user)
+
+            # Only log in fresh if the user was not already authenticated
+            if not request.user.is_authenticated:
+                login(request, user)
+
+            request.session.pop('new_user_id', None)
             log_activity(user, 'profile_complete', 'Completed student profile', points=25)
             messages.success(request, f'Welcome, {user.full_name}! Your profile is complete.')
             return redirect('student_dashboard')
@@ -385,53 +459,6 @@ def complete_student_profile(request):
         ).exists(),
     }
     return render(request, 'submissions/complete_student_profile.html', context)
-
-
-def department_list(request):
-    faculty_id = request.GET.get('faculty')
-    qs = Department.objects.all()
-    if faculty_id:
-        qs = qs.filter(faculty_id=faculty_id)
-    data = [
-        {'id': d.id, 'name': d.name, 'code': d.code, 'faculty_id': d.faculty_id}
-        for d in qs.order_by('name')
-    ]
-    return JsonResponse({'departments': data})
-
-
-def complete_lecturer_profile(request):
-    user_id = request.session.get('new_user_id')
-    if not user_id:
-        return redirect('register')
-
-    user = get_object_or_404(UserProfile, id=user_id)
-
-    if request.method == 'POST':
-        form = LecturerProfileForm(request.POST, instance=user.lecturer_profile)
-        if form.is_valid():
-            form.save()
-            user.is_staff = True
-            user.save()
-            del request.session['new_user_id']
-            login(request, user)
-            log_activity(user, 'profile_complete', 'Completed lecturer profile', points=25)
-            messages.success(request, f'Welcome, {user.full_name}! Your profile is complete.')
-            return redirect('lecturer_dashboard')
-        else:
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, f"{field}: {error}")
-    else:
-        form = LecturerProfileForm(instance=user.lecturer_profile)
-
-    context = {
-        'user': user,
-        'form': form,
-        'faculties': Faculty.objects.all(),
-        'departments': Department.objects.all(),
-    }
-    return render(request, 'submissions/complete_lecturer_profile.html', context)
-
 
 # ---------- Student Views ----------
 def _get_student_active_courses(student):
@@ -1094,6 +1121,61 @@ class StudentViewSet(viewsets.ModelViewSet):
             for s in submissions
         ])
 
+@login_required
+def social_onboarding(request):
+    user = request.user
+
+    # Returning user — profile already complete → straight to dashboard
+    if user.user_type == 'student' and hasattr(user, 'student_profile'):
+        if user.student_profile.department_id and user.student_profile.level_id:
+            return redirect('student_dashboard')
+    if user.user_type == 'lecturer' and hasattr(user, 'lecturer_profile'):
+        if user.lecturer_profile.department_id:
+            return redirect('lecturer_dashboard')
+
+    # Already onboarded (has role + profile) but missing academic info →
+    # skip the role picker and go straight to the completion form
+    if user.user_type == 'student' and hasattr(user, 'student_profile'):
+        return redirect('complete_student_profile')
+    if user.user_type == 'lecturer' and hasattr(user, 'lecturer_profile'):
+        return redirect('complete_lecturer_profile')
+
+    # Brand new Google user (user_type='pending') → show role picker form
+    if request.method == 'POST':
+        form = SocialOnboardingForm(request.POST, user=user)
+        if form.is_valid():
+            role = form.cleaned_data['user_type']
+            user.user_type = role
+            user.save()
+
+            if role == 'student':
+                StudentProfile.objects.get_or_create(
+                    user=user,
+                    defaults={
+                        'matric_number': form.cleaned_data['matric_number'].strip().upper(),
+                        'admission_year': form.cleaned_data['admission_year'],
+                        'phone_number': form.cleaned_data.get('phone_number', ''),
+                    }
+                )
+                request.session['new_user_id'] = user.id
+                return redirect('complete_student_profile')
+
+            if role == 'lecturer':
+                LecturerProfile.objects.get_or_create(
+                    user=user,
+                    defaults={
+                        'staff_id': form.cleaned_data['staff_id'],
+                        'designation': form.cleaned_data['designation'],
+                    }
+                )
+                user.is_staff = True
+                user.save()
+                request.session['new_user_id'] = user.id
+                return redirect('complete_lecturer_profile')
+    else:
+        form = SocialOnboardingForm(user=user)
+
+    return render(request, 'submissions/social_onboarding.html', {'form': form})
 
 class LecturerViewSet(viewsets.ModelViewSet):
     queryset = LecturerProfile.objects.all()

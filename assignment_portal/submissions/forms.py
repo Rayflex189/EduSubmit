@@ -608,3 +608,76 @@ class StudentProfileEditForm(forms.ModelForm):
             user.save()
             student_profile.save()
         return student_profile
+
+class SocialOnboardingForm(forms.Form):
+    ROLE_CHOICES = [
+        ('student', 'Student'),
+        ('lecturer', 'Lecturer'),
+    ]
+
+    user_type = forms.ChoiceField(
+        choices=ROLE_CHOICES,
+        widget=forms.RadioSelect,
+        required=True,
+    )
+
+    # Student fields
+    matric_number = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. UAT23/03/04/3001'})
+    )
+    admission_year = forms.IntegerField(
+        required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-input', 'placeholder': 'e.g. 2023'})
+    )
+    phone_number = forms.CharField(
+        max_length=15, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Optional phone number'})
+    )
+
+    # Lecturer fields
+    staff_id = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. L001'})
+    )
+    designation = forms.CharField(
+        max_length=100, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Senior Lecturer'})
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_matric_number(self):
+        val = (self.cleaned_data.get('matric_number') or '').strip().upper()
+        if val:
+            import re
+            if not re.match(r'^UAT\d{2}/\d{2}/\d{2}/\d{4}$', val):
+                raise forms.ValidationError('Matric number must be in the format: UAT23/03/04/3001')
+            if StudentProfile.objects.filter(matric_number=val).exists():
+                raise forms.ValidationError('This matric number is already registered.')
+        return val
+
+    def clean_staff_id(self):
+        val = (self.cleaned_data.get('staff_id') or '').strip()
+        if val and LecturerProfile.objects.filter(staff_id=val).exists():
+            raise forms.ValidationError('This staff ID is already registered.')
+        return val
+
+    def clean(self):
+        data = super().clean()
+        role = data.get('user_type')
+
+        if role == 'student':
+            if not data.get('matric_number'):
+                self.add_error('matric_number', 'Matric number is required for students.')
+            if not data.get('admission_year'):
+                self.add_error('admission_year', 'Admission year is required for students.')
+        elif role == 'lecturer':
+            if not data.get('staff_id'):
+                self.add_error('staff_id', 'Staff ID is required for lecturers.')
+            if not data.get('designation'):
+                self.add_error('designation', 'Designation is required for lecturers.')
+
+        return data

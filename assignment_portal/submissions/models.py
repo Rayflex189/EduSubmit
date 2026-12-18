@@ -23,6 +23,7 @@ class BaseUserManager(BaseUserManager):
 
 class UserProfile(AbstractBaseUser, PermissionsMixin):
     USER_TYPES = [
+        ('pending', 'Pending'),
         ('student', 'Student'),
         ('lecturer', 'Lecturer'),
         ('admin', 'Administrator'),

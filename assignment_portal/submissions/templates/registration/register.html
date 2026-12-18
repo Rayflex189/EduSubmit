@@ -19,6 +19,28 @@
             </p>
         </div>
 
+        <!-- Quick Google Registration -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <a href="{% url 'social:begin' 'google-oauth2' %}"
+               class="w-full inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                <svg class="h-5 w-5 mr-3" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05v2.53h3.3c1.93-1.78 3.04-4.4 3.04-7.5 0-.65-.06-1.28-.17-1.88H12z"/>
+                    <path fill="#34A853" d="M12 21c2.7 0 4.96-.9 6.62-2.43l-3.3-2.53c-.92.62-2.1.99-3.32.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.6C4.75 18.98 8.1 21 12 21z"/>
+                    <path fill="#4A90E2" d="M6.52 12.99c-.2-.6-.32-1.24-.32-1.99s.12-1.39.32-1.99V6.41H3.1C2.4 7.82 2 9.37 2 11s.4 3.18 1.1 4.59l3.42-2.6z"/>
+                    <path fill="#FBBC05" d="M12 5.38c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.38 14.7 1.5 12 1.5 8.1 1.5 4.75 3.52 3.1 6.41l3.42 2.6C7.29 7.1 9.45 5.38 12 5.38z"/>
+                </svg>
+                Sign up with Google
+            </a>
+            <div class="relative my-4">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-gray-300"></div>
+                </div>
+                <div class="relative flex justify-center text-sm">
+                    <span class="px-2 bg-white text-gray-500">Or register manually</span>
+                </div>
+            </div>
+        </div>
+
         <!-- User Type Selection -->
         <div class="bg-white rounded-xl shadow-md overflow-hidden">
             <div class="p-6 border-b border-gray-200">
@@ -85,7 +107,6 @@
                     <input type="hidden" name="user_type" value="student">
                     
                     <div class="space-y-4">
-                        <!-- Student ID -->
                         <div>
                             <label for="student_matric_number" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-id-card mr-1"></i>
@@ -106,69 +127,65 @@
                             <p class="mt-1 text-xs text-gray-500">Use your official university student ID</p>
                         </div>
 
-                        <!-- In your student registration form, add these fields after matric_number -->
-<div>
-    <label for="student_admission_year" class="block text-sm font-medium text-gray-700 mb-1">
-        <i class="fas fa-calendar-alt mr-1"></i>
-        Admission Year
-    </label>
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fas fa-calendar text-gray-400"></i>
-        </div>
-        <input type="number" 
-               name="admission_year" 
-               id="student_admission_year"
-               class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-               placeholder="e.g., 2023"
-               min="2000"
-               max="2026"
-               required>
-    </div>
-</div>
+                        <div>
+                            <label for="student_admission_year" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-calendar-alt mr-1"></i>
+                                Admission Year
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-calendar text-gray-400"></i>
+                                </div>
+                                <input type="number" 
+                                       name="admission_year" 
+                                       id="student_admission_year"
+                                       class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                                       placeholder="e.g., 2023"
+                                       min="2000"
+                                       max="2026"
+                                       required>
+                            </div>
+                        </div>
 
-<!-- Phone number field -->
-<div>
-    <label for="student_phone_number" class="block text-sm font-medium text-gray-700 mb-1">
-        <i class="fas fa-phone mr-1"></i>
-        Phone Number
-    </label>
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fas fa-phone-alt text-gray-400"></i>
-        </div>
-        <input type="tel" 
-               name="phone_number" 
-               id="student_phone_number"
-               class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-               placeholder="Phone number (optional)">
-    </div>
-</div>
+                        <div>
+                            <label for="student_phone_number" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-phone mr-1"></i>
+                                Phone Number
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-phone-alt text-gray-400"></i>
+                                </div>
+                                <input type="tel" 
+                                       name="phone_number" 
+                                       id="student_phone_number"
+                                       class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                                       placeholder="Phone number (optional)">
+                            </div>
+                        </div>
 
-                        <!-- Username -->
-<div>
-    <label for="lecturer_username" class="block text-sm font-medium text-gray-700 mb-1">
-        <i class="fas fa-user mr-1"></i>
-        Username
-    </label>
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fas fa-at text-gray-400"></i>
-        </div>
-        <input type="text" 
-               name="username" 
-               id="lecturer_username"
-               class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-               placeholder="Choose a username"
-               required>
-    </div>
-    <p class="mt-1 text-xs text-gray-500">
-        <i class="fas fa-info-circle mr-1"></i>
-        This will be your login username (e.g., jsmith, dr_jane)
-    </p>
-</div>
+                        <div>
+                            <label for="student_username" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-user mr-1"></i>
+                                Username
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-at text-gray-400"></i>
+                                </div>
+                                <input type="text" 
+                                       name="username" 
+                                       id="student_username"
+                                       class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                                       placeholder="Choose a username"
+                                       required>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                This will be your login username (e.g., jsmith, dr_jane)
+                            </p>
+                        </div>
 
-                        <!-- Full Name -->
                         <div>
                             <label for="student_full_name" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-user mr-1"></i>
@@ -187,7 +204,6 @@
                             </div>
                         </div>
 
-                        <!-- Email -->
                         <div>
                             <label for="student_email" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-envelope mr-1"></i>
@@ -206,7 +222,6 @@
                             </div>
                         </div>
 
-                        <!-- Password -->
                         <div>
                             <label for="student_password1" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-lock mr-1"></i>
@@ -247,7 +262,6 @@
                             </div>
                         </div>
 
-                        <!-- Confirm Password -->
                         <div>
                             <label for="student_password2" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-lock mr-1"></i>
@@ -282,7 +296,6 @@
                         </div>
                     </div>
 
-                    <!-- Submit Button -->
                     <button type="submit" 
                             id="studentSubmitBtn"
                             class="w-full mt-6 inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
@@ -312,7 +325,6 @@
                     <input type="hidden" name="user_type" value="lecturer">
                     
                     <div class="space-y-4">
-                        <!-- Staff ID -->
                         <div>
                             <label for="lecturer_staff_id" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-id-badge mr-1"></i>
@@ -332,51 +344,46 @@
                             </div>
                         </div>
 
+                        <div>
+                            <label for="lecturer_full_name" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-id-card mr-1"></i>
+                                Full Name
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-user-circle text-gray-400"></i>
+                                </div>
+                                <input type="text" 
+                                       name="full_name" 
+                                       id="lecturer_full_name"
+                                       class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                                       placeholder="Enter your full name"
+                                       required>
+                            </div>
+                        </div>
 
-<!-- Full Name -->
-<div>
-    <label for="lecturer_full_name" class="block text-sm font-medium text-gray-700 mb-1">
-        <i class="fas fa-id-card mr-1"></i>
-        Full Name
-    </label>
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fas fa-user-circle text-gray-400"></i>
-        </div>
-        <input type="text" 
-               name="full_name" 
-               id="lecturer_full_name"
-               class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-               placeholder="Enter your full name"
-               required>
-    </div>
-</div>
+                        <div>
+                            <label for="lecturer_username" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-user mr-1"></i>
+                                Username
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-at text-gray-400"></i>
+                                </div>
+                                <input type="text" 
+                                       name="username" 
+                                       id="lecturer_username"
+                                       class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
+                                       placeholder="Choose a username"
+                                       required>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                This will be your login username (e.g., jsmith, dr_jane)
+                            </p>
+                        </div>
 
-
-                        <!-- Username -->
-<div>
-    <label for="lecturer_username" class="block text-sm font-medium text-gray-700 mb-1">
-        <i class="fas fa-user mr-1"></i>
-        Username
-    </label>
-    <div class="relative">
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fas fa-at text-gray-400"></i>
-        </div>
-        <input type="text" 
-               name="username" 
-               id="lecturer_username"
-               class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-               placeholder="Choose a username"
-               required>
-    </div>
-    <p class="mt-1 text-xs text-gray-500">
-        <i class="fas fa-info-circle mr-1"></i>
-        This will be your login username (e.g., jsmith, dr_jane)
-    </p>
-</div>
-
-                        <!-- Email -->
                         <div>
                             <label for="lecturer_email" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-envelope mr-1"></i>
@@ -395,7 +402,6 @@
                             </div>
                         </div>
 
-                        <!-- Designation -->
                         <div>
                             <label for="lecturer_designation" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-user-tie mr-1"></i>
@@ -415,7 +421,6 @@
                             </select>
                         </div>
 
-                        <!-- Password -->
                         <div>
                             <label for="lecturer_password1" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-lock mr-1"></i>
@@ -439,7 +444,6 @@
                             </div>
                         </div>
 
-                        <!-- Confirm Password -->
                         <div>
                             <label for="lecturer_password2" class="block text-sm font-medium text-gray-700 mb-1">
                                 <i class="fas fa-lock mr-1"></i>
@@ -464,7 +468,6 @@
                         </div>
                     </div>
 
-                    <!-- Terms and Conditions -->
                     <div class="mt-4 p-4 bg-gray-50 rounded-lg">
                         <div class="flex items-start">
                             <input type="checkbox" 
@@ -480,7 +483,6 @@
                         </div>
                     </div>
 
-                    <!-- Submit Button -->
                     <button type="submit" 
                             id="lecturerSubmitBtn"
                             class="w-full mt-6 inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white gradient-success hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
@@ -512,13 +514,10 @@
     </div>
 </div>
 <script>
-    // User type selection
     let selectedUserType = '';
     
     function selectUserType(type) {
         selectedUserType = type;
-        
-        // Update UI
         document.querySelectorAll('.user-type-btn').forEach(btn => {
             if (btn.dataset.type === type) {
                 btn.classList.add('border-primary-500', 'bg-primary-50', 'shadow-sm');
@@ -529,7 +528,6 @@
             }
         });
         
-        // Show appropriate form
         if (type === 'student') {
             document.getElementById('studentForm').classList.remove('hidden');
             document.getElementById('lecturerForm').classList.add('hidden');
@@ -546,35 +544,12 @@
         document.getElementById('lecturerForm').classList.add('hidden');
         document.getElementById('userTypeSelection').classList.remove('hidden');
         selectedUserType = '';
-        
-        // Reset button styles
         document.querySelectorAll('.user-type-btn').forEach(btn => {
             btn.classList.remove('border-primary-500', 'bg-primary-50', 'shadow-sm');
             btn.classList.add('border-gray-200');
         });
     }
 
-    // Update the student validation function
-function validateStudentForm() {
-    const form = document.getElementById('studentRegistrationForm');
-    let isValid = true;
-    
-    // ... existing validation ...
-    
-    // Validate admission year
-    const admissionYear = document.getElementById('student_admission_year');
-    if (admissionYear && !admissionYear.value) {
-        showFieldError(admissionYear, 'Admission year is required');
-        isValid = false;
-    } else if (admissionYear && (admissionYear.value < 2000 || admissionYear.value > 2026)) {
-        showFieldError(admissionYear, 'Please enter a valid year between 2000 and 2026');
-        isValid = false;
-    }
-    
-    return isValid;
-}
-    
-    // Password toggle function
     function togglePassword(fieldId) {
         const passwordField = document.getElementById(fieldId);
         const toggleIcon = passwordField.nextElementSibling.querySelector('i');
@@ -590,17 +565,14 @@ function validateStudentForm() {
         }
     }
     
-    // Password validation for student form
     function validateStudentPassword() {
         const password = document.getElementById('student_password1').value;
         const confirmPassword = document.getElementById('student_password2').value;
         
-        // Check password strength
         const hasLength = password.length >= 8;
         const hasUppercase = /[A-Z]/.test(password);
         const hasNumber = /[0-9]/.test(password);
         
-        // Update icons
         document.getElementById('student_length').classList.toggle('hidden', !hasLength);
         document.getElementById('student_length_off').classList.toggle('hidden', hasLength);
         document.getElementById('student_uppercase').classList.toggle('hidden', !hasUppercase);
@@ -608,7 +580,6 @@ function validateStudentForm() {
         document.getElementById('student_number').classList.toggle('hidden', !hasNumber);
         document.getElementById('student_number_off').classList.toggle('hidden', hasNumber);
         
-        // Check password match
         if (confirmPassword.length > 0) {
             if (password === confirmPassword && password.length > 0) {
                 document.getElementById('student_password_match').classList.remove('hidden');
@@ -620,22 +591,18 @@ function validateStudentForm() {
         }
     }
     
-    // Event listeners for student password validation
     document.getElementById('student_password1')?.addEventListener('input', validateStudentPassword);
     document.getElementById('student_password2')?.addEventListener('input', validateStudentPassword);
     
-    // Form validation
     function validateForm(formId, userType) {
         const form = document.getElementById(formId);
         let isValid = true;
         
-        // Clear previous errors
         form.querySelectorAll('.field-error').forEach(error => error.remove());
         form.querySelectorAll('.border-red-500, .bg-red-50').forEach(field => {
             field.classList.remove('border-red-500', 'bg-red-50');
         });
         
-        // Check required fields
         const requiredFields = form.querySelectorAll('[required]');
         requiredFields.forEach(field => {
             if (!field.value.trim()) {
@@ -644,7 +611,6 @@ function validateStudentForm() {
             }
         });
         
-        // Validate email format
         const emailField = form.querySelector('input[type="email"]');
         if (emailField && emailField.value) {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -654,7 +620,6 @@ function validateStudentForm() {
             }
         }
         
-        // Validate password match
         const password1 = form.querySelector('input[name="password1"]');
         const password2 = form.querySelector('input[name="password2"]');
         if (password1 && password2 && password1.value !== password2.value) {
@@ -662,22 +627,19 @@ function validateStudentForm() {
             isValid = false;
         }
         
-        // Validate password strength for both
         if (password1 && password1.value.length < 8) {
             showFieldError(password1, 'Password must be at least 8 characters');
             isValid = false;
         }
         
-        // For student: validate matric number format
         if (userType === 'student') {
             const matricField = document.getElementById('student_matric_number');
-            if (matricField && !/^[A-Za-z0-9]{6,10}$/.test(matricField.value)) {
-                showFieldError(matricField, 'Please enter a valid matric number (6-10 alphanumeric characters)');
+            if (matricField && matricField.value.trim() && !/^[A-Za-z0-9\/]{6,20}$/.test(matricField.value)) {
+                showFieldError(matricField, 'Please enter a valid matric number');
                 isValid = false;
             }
         }
         
-        // For lecturer: validate staff ID
         if (userType === 'lecturer') {
             const staffIdField = document.getElementById('lecturer_staff_id');
             if (staffIdField && !/^[A-Za-z0-9]{3,10}$/.test(staffIdField.value)) {
@@ -690,11 +652,9 @@ function validateStudentForm() {
     }
     
     function showFieldError(field, message) {
-        // Remove existing error
         const existingError = field.parentNode.parentNode.querySelector('.field-error');
         if (existingError) existingError.remove();
         
-        // Create error message
         const errorDiv = document.createElement('p');
         errorDiv.className = 'field-error mt-1 text-sm text-red-600 flex items-center';
         errorDiv.innerHTML = `
@@ -703,41 +663,30 @@ function validateStudentForm() {
         `;
         
         field.parentNode.parentNode.appendChild(errorDiv);
-        
-        // Highlight field
         field.classList.add('border-red-500', 'bg-red-50');
         
-        // Remove error on input
         field.addEventListener('input', function() {
             this.classList.remove('border-red-500', 'bg-red-50');
             errorDiv.remove();
         }, { once: true });
         
-        // Scroll to error
         field.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     
-    // Form submission handlers - FIXED VERSION
     document.getElementById('studentRegistrationForm')?.addEventListener('submit', function(e) {
-        // Only prevent default if validation fails
         if (!validateForm('studentRegistrationForm', 'student')) {
             e.preventDefault();
             return false;
         }
-        // If validation passes, show loading and let form submit normally
         showLoading();
-        // Form will submit normally after this function returns
     });
     
     document.getElementById('lecturerRegistrationForm')?.addEventListener('submit', function(e) {
-        // Only prevent default if validation fails
         if (!validateForm('lecturerRegistrationForm', 'lecturer')) {
             e.preventDefault();
             return false;
         }
-        // If validation passes, show loading and let form submit normally
         showLoading();
-        // Form will submit normally after this function returns
     });
     
     function showLoading() {
@@ -748,7 +697,6 @@ function validateStudentForm() {
         document.getElementById('loadingOverlay').classList.add('hidden');
     }
     
-    // Auto-capitalize matric and staff IDs
     document.getElementById('student_matric_number')?.addEventListener('input', function() {
         this.value = this.value.toUpperCase();
     });
@@ -757,15 +705,11 @@ function validateStudentForm() {
         this.value = this.value.toUpperCase();
     });
     
-    // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {
-        // Escape to go back to type selection
         if (e.key === 'Escape' && selectedUserType) {
             e.preventDefault();
             showUserTypeSelection();
         }
-        
-        // Alt+S for student, Alt+L for lecturer
         if (e.altKey && e.key === 's') {
             e.preventDefault();
             selectUserType('student');
@@ -774,63 +718,6 @@ function validateStudentForm() {
             e.preventDefault();
             selectUserType('lecturer');
         }
-    });
-    
-    // Demo data for testing
-    function loadDemoData(userType) {
-        if (userType === 'student') {
-            document.getElementById('student_matric_number').value = 'U1234567';
-            document.getElementById('student_full_name').value = 'John Student';
-            document.getElementById('student_email').value = 'student@university.edu';
-            document.getElementById('student_password1').value = 'Demo123!';
-            document.getElementById('student_password2').value = 'Demo123!';
-            validateStudentPassword();
-        } else if (userType === 'lecturer') {
-            document.getElementById('lecturer_staff_id').value = 'L001';
-            document.getElementById('lecturer_full_name').value = 'Dr. Jane Lecturer';
-            document.getElementById('lecturer_email').value = 'lecturer@university.edu';
-            document.getElementById('lecturer_designation').value = 'Professor';
-            document.getElementById('lecturer_password1').value = 'Demo123!';
-            document.getElementById('lecturer_password2').value = 'Demo123!';
-        }
-    }
-    
-    // Debug function to check form submission
-    function debugFormSubmission(formId) {
-        const form = document.getElementById(formId);
-        console.log('Form elements:');
-        Array.from(form.elements).forEach(element => {
-            console.log(`${element.name}: ${element.value}`);
-        });
-        console.log('Form will submit to:', form.action);
-        console.log('Form method:', form.method);
-    }
-    
-    // Add debug buttons for testing
-    document.addEventListener('DOMContentLoaded', function() {
-        // Add debug buttons (optional - remove in production)
-        const debugDiv = document.createElement('div');
-        debugDiv.className = 'text-center mt-4 space-x-4 text-xs';
-        debugDiv.innerHTML = `
-            <button onclick="loadDemoData('student')" class="text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1 rounded">
-                Load Student Demo
-            </button>
-            <button onclick="loadDemoData('lecturer')" class="text-green-600 hover:text-green-800 bg-green-50 px-3 py-1 rounded">
-                Load Lecturer Demo
-            </button>
-            <button onclick="debugFormSubmission('studentRegistrationForm')" class="text-gray-600 hover:text-gray-800 bg-gray-50 px-3 py-1 rounded">
-                Debug Student Form
-            </button>
-            <button onclick="debugFormSubmission('lecturerRegistrationForm')" class="text-gray-600 hover:text-gray-800 bg-gray-50 px-3 py-1 rounded">
-                Debug Lecturer Form
-            </button>
-        `;
-        document.querySelector('.text-center:last-child').after(debugDiv);
-        
-        // Test form submission (optional)
-        console.log('Registration page loaded');
-        console.log('Student form exists:', !!document.getElementById('studentRegistrationForm'));
-        console.log('Lecturer form exists:', !!document.getElementById('lecturerRegistrationForm'));
     });
 </script>
 {% endblock %}

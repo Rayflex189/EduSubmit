@@ -56,6 +56,8 @@ urlpatterns = [
     # Global tools
     path('search/', views.global_search, name='global_search'),
     path('reports/', views.reports_view, name='reports_view'),
+    path('social-onboarding/', views.social_onboarding, name='social_onboarding'),
+    path('auth/', include('social_django.urls', namespace='social')),
     path('notifications/poll/', views.notifications_poll, name='notifications_poll'),
     path('notifications/unread-count/', views.unread_notifications_count, name='unread_notifications_count'),
     path('notifications/', views.notifications_list, name='notifications_list'),

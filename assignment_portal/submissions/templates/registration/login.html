@@ -149,31 +149,27 @@
                 </button>
             </div>
 
-            <!-- Demo Credentials -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-                <h4 class="text-sm font-medium text-blue-900 mb-2 flex items-center">
-                    <i class="fas fa-flask mr-2 text-blue-500"></i>
-                    Demo Accounts
-                </h4>
-                <div class="space-y-2 text-xs text-blue-800">
-                    <div class="flex items-center">
-                        <span class="font-semibold w-20">Student:</span>
-                        <span>student01 / demo123</span>
-                    </div>
-                    <div class="flex items-center">
-                        <span class="font-semibold w-20">Lecturer:</span>
-                        <span>lecturer01 / demo123</span>
-                    </div>
-                    <div class="flex items-center">
-                        <span class="font-semibold w-20">Admin:</span>
-                        <span>admin / admin123</span>
-                    </div>
+            <!-- Social Login Divider -->
+            <div class="relative my-2">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-gray-300"></div>
                 </div>
-                <p class="mt-2 text-xs text-blue-600">
-                    <i class="fas fa-info-circle mr-1"></i>
-                    These are test accounts for demonstration purposes only
-                </p>
+                <div class="relative flex justify-center text-sm">
+                    <span class="px-2 bg-white text-gray-500">Or continue with</span>
+                </div>
             </div>
+
+            <!-- Google OAuth Button -->
+            <a href="{% url 'social:begin' 'google-oauth2' %}"
+               class="w-full inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                <svg class="h-5 w-5 mr-3" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05v2.53h3.3c1.93-1.78 3.04-4.4 3.04-7.5 0-.65-.06-1.28-.17-1.88H12z"/>
+                    <path fill="#34A853" d="M12 21c2.7 0 4.96-.9 6.62-2.43l-3.3-2.53c-.92.62-2.1.99-3.32.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.6C4.75 18.98 8.1 21 12 21z"/>
+                    <path fill="#4A90E2" d="M6.52 12.99c-.2-.6-.32-1.24-.32-1.99s.12-1.39.32-1.99V6.41H3.1C2.4 7.82 2 9.37 2 11s.4 3.18 1.1 4.59l3.42-2.6z"/>
+                    <path fill="#FBBC05" d="M12 5.38c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.38 14.7 1.5 12 1.5 8.1 1.5 4.75 3.52 3.1 6.41l3.42 2.6C7.29 7.1 9.45 5.38 12 5.38z"/>
+                </svg>
+                Continue with Google
+            </a>
         </form>
 
         <!-- Registration Link -->
@@ -219,7 +215,6 @@
 </div>
 
 <script>
-    // Password toggle function
     function togglePassword() {
         const passwordField = document.getElementById('{{ form.password.id_for_label }}');
         const toggleIcon = document.querySelector('#{{ form.password.id_for_label }} + button i');
@@ -235,18 +230,15 @@
         }
     }
 
-    // Form submission handler
     document.querySelector('form').addEventListener('submit', function(e) {
         const submitBtn = document.getElementById('submitBtn');
         const loadingSpinner = document.getElementById('loadingSpinner');
         const loadingOverlay = document.getElementById('loadingOverlay');
         
-        // Show loading state
         submitBtn.disabled = true;
         loadingSpinner.classList.remove('hidden');
         loadingOverlay.classList.remove('hidden');
         
-        // Validate form
         const username = document.getElementById('{{ form.username.id_for_label }}').value.trim();
         const password = document.getElementById('{{ form.password.id_for_label }}').value;
         
@@ -261,7 +253,6 @@
     });
 
     function showError(message) {
-        // Create error message element
         const errorDiv = document.createElement('div');
         errorDiv.className = 'bg-red-50 border-l-4 border-red-500 p-4 mb-4 rounded-lg animate-fade-in';
         errorDiv.innerHTML = `
@@ -270,15 +261,9 @@
                 <div class="text-red-800">${message}</div>
             </div>
         `;
-        
-        // Insert after form
         const form = document.querySelector('form');
         form.parentNode.insertBefore(errorDiv, form);
-        
-        // Auto-remove after 5 seconds
-        setTimeout(() => {
-            errorDiv.remove();
-        }, 5000);
+        setTimeout(() => errorDiv.remove(), 5000);
     }
 
     function resetLoadingState() {
@@ -291,110 +276,31 @@
         loadingOverlay.classList.add('hidden');
     }
 
-    // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {
-        // Enter to submit (if form is valid)
         if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
             const submitBtn = document.getElementById('submitBtn');
             if (!submitBtn.disabled) {
                 document.querySelector('form').dispatchEvent(new Event('submit'));
             }
         }
-        
-        // Alt+P to toggle password visibility
         if (e.altKey && e.key === 'p') {
             e.preventDefault();
             togglePassword();
         }
-        
-        // Alt+R to focus on register link
         if (e.altKey && e.key === 'r') {
             e.preventDefault();
             document.querySelector('a[href="{% url 'register' %}"]').focus();
         }
     });
 
-    // Auto-capitalize username input
     document.getElementById('{{ form.username.id_for_label }}').addEventListener('input', function() {
-        // Remove any whitespace
         this.value = this.value.trim();
     });
 
-    // Demo account quick fill
     document.addEventListener('DOMContentLoaded', function() {
-        // Check URL for demo parameter
-        const urlParams = new URLSearchParams(window.location.search);
-        const demoType = urlParams.get('demo');
-        
-        if (demoType) {
-            const demoAccounts = {
-                'student': { username: 'student01', password: 'demo123' },
-                'lecturer': { username: 'lecturer01', password: 'demo123' },
-                'admin': { username: 'admin', password: 'admin123' }
-            };
-            
-            if (demoAccounts[demoType]) {
-                document.getElementById('{{ form.username.id_for_label }}').value = demoAccounts[demoType].username;
-                document.getElementById('{{ form.password.id_for_label }}').value = demoAccounts[demoType].password;
-                
-                // Show notification
-                showNotification(`Demo ${demoType} account loaded`, 'info');
-            }
-        }
-        
-        // Auto-focus on username field
         const usernameField = document.getElementById('{{ form.username.id_for_label }}');
-        if (usernameField && !usernameField.value) {
-            usernameField.focus();
-        }
+        if (usernameField && !usernameField.value) usernameField.focus();
     });
-
-    // Show notification function
-    function showNotification(message, type = 'info') {
-        const notification = document.createElement('div');
-        notification.className = `fixed bottom-4 right-4 p-4 rounded-lg shadow-lg animate-fade-in z-50 ${
-            type === 'success' ? 'bg-green-500 text-white' :
-            type === 'error' ? 'bg-red-500 text-white' :
-            type === 'warning' ? 'bg-yellow-500 text-white' :
-            'bg-blue-500 text-white'
-        }`;
-        notification.innerHTML = `
-            <div class="flex items-center">
-                <i class="fas ${
-                    type === 'success' ? 'fa-check-circle' :
-                    type === 'error' ? 'fa-exclamation-circle' :
-                    type === 'warning' ? 'fa-exclamation-triangle' :
-                    'fa-info-circle'
-                } mr-2"></i>
-                <span>${message}</span>
-            </div>
-        `;
-        
-        document.body.appendChild(notification);
-        
-        // Auto-remove after 3 seconds
-        setTimeout(() => {
-            notification.classList.add('opacity-0', 'translate-y-2');
-            setTimeout(() => notification.remove(), 300);
-        }, 3000);
-    }
-
-    // Session timeout warning (optional)
-    let warningShown = false;
-    function checkSessionTimeout() {
-        // This would typically check with server for session status
-        // For now, just demonstrate the concept
-        const warningTime = 5 * 60 * 1000; // 5 minutes
-        setTimeout(() => {
-            if (!warningShown && document.visibilityState === 'visible') {
-                showNotification('Your session will expire soon. Please save your work.', 'warning');
-                warningShown = true;
-            }
-        }, warningTime);
-    }
-    
-    // Initialize session timeout check
-    // checkSessionTimeout();
 </script>
 
 <style>
@@ -406,7 +312,6 @@
         height: 50px;
         animation: spin 1s linear infinite;
     }
-    
     @keyframes spin {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
