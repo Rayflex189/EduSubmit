@@ -19,18 +19,21 @@
             </p>
         </div>
 
-        <!-- Quick Google Registration -->
+        <!-- Quick Google Registration (POST form required by social-auth-app-django) -->
         <div class="bg-white rounded-xl shadow-md p-6">
-            <a href="{% url 'social:begin' 'google-oauth2' %}"
-               class="w-full inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
-                <svg class="h-5 w-5 mr-3" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05v2.53h3.3c1.93-1.78 3.04-4.4 3.04-7.5 0-.65-.06-1.28-.17-1.88H12z"/>
-                    <path fill="#34A853" d="M12 21c2.7 0 4.96-.9 6.62-2.43l-3.3-2.53c-.92.62-2.1.99-3.32.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.6C4.75 18.98 8.1 21 12 21z"/>
-                    <path fill="#4A90E2" d="M6.52 12.99c-.2-.6-.32-1.24-.32-1.99s.12-1.39.32-1.99V6.41H3.1C2.4 7.82 2 9.37 2 11s.4 3.18 1.1 4.59l3.42-2.6z"/>
-                    <path fill="#FBBC05" d="M12 5.38c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.38 14.7 1.5 12 1.5 8.1 1.5 4.75 3.52 3.1 6.41l3.42 2.6C7.29 7.1 9.45 5.38 12 5.38z"/>
-                </svg>
-                Sign up with Google
-            </a>
+            <form method="post" action="{% url 'social:begin' 'google-oauth2' %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="w-full inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                    <svg class="h-5 w-5 mr-3" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05v2.53h3.3c1.93-1.78 3.04-4.4 3.04-7.5 0-.65-.06-1.28-.17-1.88H12z"/>
+                        <path fill="#34A853" d="M12 21c2.7 0 4.96-.9 6.62-2.43l-3.3-2.53c-.92.62-2.1.99-3.32.99-2.55 0-4.71-1.72-5.48-4.04H3.1v2.6C4.75 18.98 8.1 21 12 21z"/>
+                        <path fill="#4A90E2" d="M6.52 12.99c-.2-.6-.32-1.24-.32-1.99s.12-1.39.32-1.99V6.41H3.1C2.4 7.82 2 9.37 2 11s.4 3.18 1.1 4.59l3.42-2.6z"/>
+                        <path fill="#FBBC05" d="M12 5.38c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.38 14.7 1.5 12 1.5 8.1 1.5 4.75 3.52 3.1 6.41l3.42 2.6C7.29 7.1 9.45 5.38 12 5.38z"/>
+                    </svg>
+                    Sign up with Google
+                </button>
+            </form>
             <div class="relative my-4">
                 <div class="absolute inset-0 flex items-center">
                     <div class="w-full border-t border-gray-300"></div>
@@ -120,7 +123,7 @@
                                        name="matric_number" 
                                        id="student_matric_number"
                                        class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
-                                       placeholder="e.g., U1234567"
+                                       placeholder="e.g., UAT23/03/04/3001"
                                        required
                                        autofocus>
                             </div>
