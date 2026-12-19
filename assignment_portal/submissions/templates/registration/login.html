@@ -11,12 +11,8 @@
             <div class="mx-auto h-16 w-16 rounded-2xl gradient-primary flex items-center justify-center shadow-lg">
                 <i class="fas fa-graduation-cap text-white text-2xl"></i>
             </div>
-            <h2 class="mt-6 text-3xl font-bold text-gray-900">
-                Welcome Back
-            </h2>
-            <p class="mt-2 text-gray-600">
-                Sign in to your academic account
-            </p>
+            <h2 class="mt-6 text-3xl font-bold text-gray-900">Welcome Back</h2>
+            <p class="mt-2 text-gray-600">Sign in to your academic account</p>
         </div>
 
         <!-- Messages -->
@@ -61,24 +57,23 @@
         </div>
         {% endif %}
 
-        <!-- Login Form -->
-        <form class="mt-8 space-y-6 bg-white p-8 rounded-2xl shadow-xl border border-gray-200" method="POST" action="{% url 'login' %}">
-            {% csrf_token %}
-            
-            <input type="hidden" name="next" value="{{ next }}">
-            
-            <div class="space-y-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl border border-gray-200 space-y-6">
+
+            <!-- 1. Username / Password Login Form -->
+            <form method="POST" action="{% url 'login' %}" id="mainLoginForm" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+
                 <div>
                     <label for="{{ form.username.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-                        <i class="fas fa-user mr-1"></i>
-                        Username or Email
+                        <i class="fas fa-user mr-1"></i> Username or Email
                     </label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-at text-gray-400"></i>
                         </div>
-                        <input type="text" 
-                               name="{{ form.username.name }}" 
+                        <input type="text"
+                               name="{{ form.username.name }}"
                                id="{{ form.username.id_for_label }}"
                                value="{{ form.username.value|default:'' }}"
                                class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
@@ -91,12 +86,11 @@
                     <p class="mt-2 text-sm text-red-600">{{ form.username.errors.0 }}</p>
                     {% endif %}
                 </div>
-                
+
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label for="{{ form.password.id_for_label }}" class="block text-sm font-medium text-gray-700">
-                            <i class="fas fa-lock mr-1"></i>
-                            Password
+                            <i class="fas fa-lock mr-1"></i> Password
                         </label>
                         <a href="{% url 'password_reset' %}" class="text-sm font-medium text-primary-600 hover:text-primary-500 transition-colors">
                             Forgot password?
@@ -106,15 +100,15 @@
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-key text-gray-400"></i>
                         </div>
-                        <input type="password" 
-                               name="{{ form.password.name }}" 
+                        <input type="password"
+                               name="{{ form.password.name }}"
                                id="{{ form.password.id_for_label }}"
                                class="pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors"
                                placeholder="Enter your password"
                                autocomplete="current-password"
                                required>
-                        <button type="button" 
-                                onclick="togglePassword()" 
+                        <button type="button"
+                                onclick="togglePassword()"
                                 class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 transition-colors">
                             <i class="fas fa-eye"></i>
                         </button>
@@ -125,19 +119,14 @@
                 </div>
 
                 <div class="flex items-center">
-                    <input type="checkbox" 
-                           name="remember" 
-                           id="remember"
+                    <input type="checkbox" name="remember" id="remember"
                            class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
                     <label for="remember" class="ml-2 block text-sm text-gray-700 cursor-pointer">
                         Remember me on this device
                     </label>
                 </div>
-            </div>
 
-            <div>
-                <button type="submit" 
-                        id="submitBtn"
+                <button type="submit" id="submitBtn"
                         class="group relative w-full flex justify-center py-3 px-4 border border-transparent rounded-lg text-white font-medium gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-all duration-200">
                     <span class="absolute left-0 inset-y-0 flex items-center pl-3">
                         <i class="fas fa-sign-in-alt text-white"></i>
@@ -147,10 +136,10 @@
                         <i class="fas fa-spinner fa-spin"></i>
                     </span>
                 </button>
-            </div>
+            </form>
 
-            <!-- Social Login Divider -->
-            <div class="relative my-2">
+            <!-- Divider -->
+            <div class="relative">
                 <div class="absolute inset-0 flex items-center">
                     <div class="w-full border-t border-gray-300"></div>
                 </div>
@@ -159,7 +148,7 @@
                 </div>
             </div>
 
-            <!-- Google OAuth Button (POST form required by social-auth-app-django) -->
+            <!-- 2. Google OAuth Form — SEPARATE from the main login form -->
             <form method="post" action="{% url 'social:begin' 'google-oauth2' %}">
                 {% csrf_token %}
                 {% if next %}
@@ -176,7 +165,7 @@
                     Continue with Google
                 </button>
             </form>
-        </form>
+        </div>
 
         <!-- Registration Link -->
         <div class="text-center">
@@ -224,7 +213,6 @@
     function togglePassword() {
         const passwordField = document.getElementById('{{ form.password.id_for_label }}');
         const toggleIcon = document.querySelector('#{{ form.password.id_for_label }} + button i');
-        
         if (passwordField.type === 'password') {
             passwordField.type = 'text';
             toggleIcon.classList.remove('fa-eye');
@@ -236,17 +224,15 @@
         }
     }
 
-    // Attach submit handler only to the main login form
-    const loginForm = document.querySelector('form[action="{% url 'login' %}"]');
-    if (loginForm) {
-        loginForm.addEventListener('submit', function(e) {
+    const mainLoginForm = document.getElementById('mainLoginForm');
+    if (mainLoginForm) {
+        mainLoginForm.addEventListener('submit', function(e) {
             const submitBtn = document.getElementById('submitBtn');
             const loadingSpinner = document.getElementById('loadingSpinner');
             const loadingOverlay = document.getElementById('loadingOverlay');
-            
             const username = document.getElementById('{{ form.username.id_for_label }}').value.trim();
             const password = document.getElementById('{{ form.password.id_for_label }}').value;
-            
+
             if (!username || !password) {
                 e.preventDefault();
                 showError('Please fill in all required fields');
@@ -256,7 +242,6 @@
             submitBtn.disabled = true;
             loadingSpinner.classList.remove('hidden');
             loadingOverlay.classList.remove('hidden');
-            
             return true;
         });
     }
@@ -270,39 +255,18 @@
                 <div class="text-red-800">${message}</div>
             </div>
         `;
-        const form = document.querySelector('form[action="{% url 'login' %}"]');
+        const form = document.getElementById('mainLoginForm');
         form.parentNode.insertBefore(errorDiv, form);
         setTimeout(() => errorDiv.remove(), 5000);
     }
 
-    function resetLoadingState() {
-        const submitBtn = document.getElementById('submitBtn');
-        const loadingSpinner = document.getElementById('loadingSpinner');
-        const loadingOverlay = document.getElementById('loadingOverlay');
-        
-        if (submitBtn) submitBtn.disabled = false;
-        if (loadingSpinner) loadingSpinner.classList.add('hidden');
-        if (loadingOverlay) loadingOverlay.classList.add('hidden');
-    }
-
     document.addEventListener('keydown', function(e) {
-        if (e.altKey && e.key === 'p') {
-            e.preventDefault();
-            togglePassword();
-        }
-        if (e.altKey && e.key === 'r') {
-            e.preventDefault();
-            document.querySelector('a[href="{% url 'register' %}"]').focus();
-        }
+        if (e.altKey && e.key === 'p') { e.preventDefault(); togglePassword(); }
+        if (e.altKey && e.key === 'r') { e.preventDefault(); document.querySelector('a[href="{% url 'register' %}"]').focus(); }
     });
 
     document.getElementById('{{ form.username.id_for_label }}')?.addEventListener('input', function() {
         this.value = this.value.trim();
-    });
-
-    document.addEventListener('DOMContentLoaded', function() {
-        const usernameField = document.getElementById('{{ form.username.id_for_label }}');
-        if (usernameField && !usernameField.value) usernameField.focus();
     });
 </script>
 
