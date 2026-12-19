@@ -1,28 +1,22 @@
 from django.contrib.auth import get_user_model
-from social_core.exceptions import AuthFailed
+from social_core.exceptions import AuthException  # <-- CHANGED
 
 UserProfile = get_user_model()
 
 
 def create_user_with_profile(strategy, details, backend, user=None, *args, **kwargs):
-    """
-    Create only UserProfile from Google details.
-    Student/Lecturer profiles are created later in /social-onboarding/.
-    """
     if user:
         return {'user': user, 'is_new': False}
 
     email = (details.get('email') or '').strip().lower()
     if not email:
-        raise AuthFailed(backend, 'Google did not provide an email address.')
+        raise AuthException(backend, 'Google did not provide an email address.')  # <-- CHANGED
 
-    # Link existing account by email if one already exists
     existing = UserProfile.objects.filter(email__iexact=email).first()
     if existing:
         strategy.session_set('new_user_id', existing.id)
         return {'user': existing, 'is_new': False}
 
-    # Unique username from email prefix
     base_username = email.split('@')[0][:30]
     username = base_username
     counter = 1
@@ -41,7 +35,7 @@ def create_user_with_profile(strategy, details, backend, user=None, *args, **kwa
         email=email,
         password=strategy.random_string(32),
         full_name=full_name,
-        user_type='pending',  # must complete onboarding
+        user_type='pending',
     )
 
     strategy.session_set('new_user_id', user.id)
