@@ -10,17 +10,8 @@ from django.db.models import Avg, Count, Q
 from django.urls import reverse
 import csv
 
-from .forms import (
-    UserRegistrationForm, StudentProfileForm, StudentProfileEditForm,
-    LecturerProfileForm, AssignmentForm, SubmissionForm, GradeAssignmentForm,
-    FacultyDepartmentRequestForm,
-)
-from .models import (
-    UserProfile, StudentProfile, LecturerProfile,
-    Assignment, Course, Faculty, Department, Level,
-    AcademicSession, Semester, Submission, Grade, Notification,
-    FacultyDepartmentRequest,
-)
+from .forms import *
+from .models import *
 from .utils import log_activity, award_daily_bonus, get_stats_for_user
 
 
@@ -295,39 +286,27 @@ def lecturer_grades_report_api(request):
         'count': len(data),
         'results': data,
     })
-
-
 # ---------- Registration & Profile Completion ----------
 def register(request):
     if request.user.is_authenticated:
+        if hasattr(request.user, 'student_profile'):
+            return redirect('student_dashboard')
+        if hasattr(request.user, 'lecturer_profile'):
+            return redirect('lecturer_dashboard')
+        if request.user.is_superuser:
+            return redirect('/admin/')
         return redirect('login')
 
     if request.method == 'POST':
-        user_type = request.POST.get('user_type', 'student')
         form = UserRegistrationForm(request.POST)
 
         if form.is_valid():
-            user = form.save(commit=False)
-            user.set_password(form.cleaned_data['password1'])
-            user.save()
-
+            user = form.save()  # creates UserProfile + StudentProfile or LecturerProfile
             request.session['new_user_id'] = user.id
 
-            if user_type == 'lecturer':
-                LecturerProfile.objects.create(
-                    user=user,
-                    staff_id=request.POST.get('staff_id', ''),
-                    designation=request.POST.get('designation', ''),
-                )
+            if user.user_type == 'lecturer':
                 return redirect('complete_lecturer_profile')
-            else:
-                StudentProfile.objects.create(
-                    user=user,
-                    matric_number=request.POST.get('matric_number', ''),
-                    admission_year=request.POST.get('admission_year') or None,
-                    phone_number=request.POST.get('phone_number', ''),
-                )
-                return redirect('complete_student_profile')
+            return redirect('complete_student_profile')
         else:
             for field, errors in form.errors.items():
                 for error in errors:
@@ -336,8 +315,6 @@ def register(request):
         form = UserRegistrationForm()
 
     return render(request, 'registration/register.html', {'form': form})
-
-
 
 def department_list(request):
     faculty_id = request.GET.get('faculty')
@@ -496,7 +473,6 @@ def student_courses(request):
         'active_semester': active_semester,
     })
 
-
 @login_required
 @user_passes_test(is_student)
 def student_dashboard(request):
@@ -543,9 +519,9 @@ def student_dashboard(request):
         'recent_assignments': recent_submissions,
         'submission_rate': round(completion_percentage),
         'performance_data': bool(scores),
+        'needs_matric_update': student.matric_number.startswith('TEMP-'),
     }
     return render(request, 'submissions/student_dashboard.html', context)
-
 
 @login_required
 @user_passes_test(is_student)
@@ -633,24 +609,36 @@ def student_assignments(request):
         'student': student
     })
 
-
 @login_required
 @user_passes_test(is_student)
 def student_profile(request):
     student = request.user.student_profile
+
     if request.method == 'POST':
         form = StudentProfileEditForm(request.POST, instance=student)
         if form.is_valid():
             form.save()
+            log_activity(
+                request.user,
+                'profile_update',
+                'Updated profile / matric number',
+                points=15,
+            )
             messages.success(request, 'Profile updated successfully!')
             return redirect('student_profile')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
     else:
         form = StudentProfileEditForm(instance=student)
 
-    return render(request, 'submissions/student_profile.html', {
+    context = {
         'student': student,
-        'form': form
-    })
+        'form': form,
+        'needs_matric_update': student.matric_number.startswith('TEMP-'),
+    }
+    return render(request, 'submissions/student_profile.html', context)
 
 
 def request_faculty_department(request):
@@ -755,36 +743,31 @@ def lecturer_dashboard(request):
     }
     return render(request, 'submissions/admin_dashboard.html', context)
 
-
 @login_required
 @user_passes_test(is_lecturer)
 def lecturer_profile(request):
     lecturer = request.user.lecturer_profile
 
     if request.method == 'POST':
-        full_name = request.POST.get('full_name', '').strip()
-        email = request.POST.get('email', '').strip()
-        if full_name:
-            request.user.full_name = full_name
-        if email:
-            request.user.email = email
-        request.user.save()
-
-        lecturer.office_location = request.POST.get('office_location', lecturer.office_location)
-        lecturer.office_hours = request.POST.get('office_hours', lecturer.office_hours)
-        lecturer.phone_extension = request.POST.get('phone_extension', lecturer.phone_extension)
-        lecturer.bio = request.POST.get('bio', lecturer.bio)
-        lecturer.save()
-
-        messages.success(request, 'Profile updated successfully!')
-        return redirect('lecturer_profile')
+        form = LecturerProfileEditForm(request.POST, instance=lecturer)
+        if form.is_valid():
+            form.save()
+            log_activity(request.user, 'profile_update', 'Updated lecturer profile', points=15)
+            messages.success(request, 'Profile updated successfully!')
+            return redirect('lecturer_profile')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+    else:
+        form = LecturerProfileEditForm(instance=lecturer)
 
     context = {
         'lecturer': lecturer,
+        'form': form,
         'courses_count': Course.objects.filter(lecturer=lecturer).count(),
     }
     return render(request, 'submissions/lecturer_profile.html', context)
-
 
 @login_required
 @user_passes_test(is_lecturer)
@@ -1120,12 +1103,11 @@ class StudentViewSet(viewsets.ModelViewSet):
             {"id": s.id, "assignment": s.assignment.title, "status": s.status}
             for s in submissions
         ])
-
 @login_required
 def social_onboarding(request):
     user = request.user
 
-    # Returning user — profile already complete → straight to dashboard
+    # Returning complete profiles -> dashboard
     if user.user_type == 'student' and hasattr(user, 'student_profile'):
         if user.student_profile.department_id and user.student_profile.level_id:
             return redirect('student_dashboard')
@@ -1133,14 +1115,6 @@ def social_onboarding(request):
         if user.lecturer_profile.department_id:
             return redirect('lecturer_dashboard')
 
-    # Already onboarded (has role + profile) but missing academic info →
-    # skip the role picker and go straight to the completion form
-    if user.user_type == 'student' and hasattr(user, 'student_profile'):
-        return redirect('complete_student_profile')
-    if user.user_type == 'lecturer' and hasattr(user, 'lecturer_profile'):
-        return redirect('complete_lecturer_profile')
-
-    # Brand new Google user (user_type='pending') → show role picker form
     if request.method == 'POST':
         form = SocialOnboardingForm(request.POST, user=user)
         if form.is_valid():
@@ -1149,11 +1123,16 @@ def social_onboarding(request):
             user.save()
 
             if role == 'student':
+                matric = form.cleaned_data.get('matric_number', '').strip().upper()
+                if not matric:
+                    matric = f"TEMP-{uuid.uuid4().hex[:8].upper()}"
+                admission_year = form.cleaned_data.get('admission_year') or timezone.now().year
+
                 StudentProfile.objects.get_or_create(
                     user=user,
                     defaults={
-                        'matric_number': form.cleaned_data['matric_number'].strip().upper(),
-                        'admission_year': form.cleaned_data['admission_year'],
+                        'matric_number': matric,
+                        'admission_year': admission_year,
                         'phone_number': form.cleaned_data.get('phone_number', ''),
                     }
                 )
@@ -1161,11 +1140,16 @@ def social_onboarding(request):
                 return redirect('complete_student_profile')
 
             if role == 'lecturer':
+                staff_id = form.cleaned_data.get('staff_id', '').strip().upper()
+                if not staff_id:
+                    staff_id = f"TEMP-{uuid.uuid4().hex[:8].upper()}"
+                designation = form.cleaned_data.get('designation') or 'Lecturer'
+
                 LecturerProfile.objects.get_or_create(
                     user=user,
                     defaults={
-                        'staff_id': form.cleaned_data['staff_id'],
-                        'designation': form.cleaned_data['designation'],
+                        'staff_id': staff_id,
+                        'designation': designation,
                     }
                 )
                 user.is_staff = True

@@ -8,154 +8,200 @@
     <div>
         <h1 class="text-3xl font-bold text-gray-900">Lecturer Profile</h1>
         <p class="mt-2 text-gray-600">
-            <i class="fas fa-user-tie mr-2"></i>
-            Manage your personal and academic details
+            <i class="fas fa-chalkboard-teacher mr-2"></i>
+            Manage your staff details, office information, and login password
         </p>
     </div>
-    <a href="{% url 'lecturer_dashboard' %}" 
+    <a href="{% url 'lecturer_dashboard' %}"
        class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-        <i class="fas fa-arrow-left mr-2"></i>
-        Back to Dashboard
+        <i class="fas fa-arrow-left mr-2"></i> Back to Dashboard
     </a>
 </div>
 {% endblock %}
 
 {% block content %}
-<div class="animate-fade-in">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Left Column: Profile Card -->
-        <div class="lg:col-span-1 space-y-6">
-            <div class="bg-white rounded-xl shadow-md overflow-hidden">
-                <div class="bg-gradient-to-r from-primary-500 to-primary-700 h-24"></div>
-                <div class="px-6 pb-6">
-                    <div class="relative flex justify-center -mt-12 mb-4">
-                        <div class="h-24 w-24 rounded-full bg-white p-1 shadow-md">
-                            <div class="h-full w-full rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-4xl font-bold">
-                                {{ lecturer.user.full_name|first|upper }}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-center">
-                        <h2 class="text-xl font-bold text-gray-900">{{ lecturer.user.full_name }}</h2>
-                        <p class="text-sm text-primary-600 font-medium mt-1">{{ lecturer.designation }}</p>
-                        <p class="text-xs text-gray-500 mt-1">{{ lecturer.staff_id }}</p>
-                    </div>
+<div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
 
-                    <div class="mt-6 space-y-3 text-sm">
-                        <div class="flex items-center text-gray-600">
-                            <i class="fas fa-envelope w-5 text-gray-400"></i>
-                            <span class="truncate">{{ lecturer.user.email }}</span>
-                        </div>
-                        <div class="flex items-center text-gray-600">
-                            <i class="fas fa-university w-5 text-gray-400"></i>
-                            <span>{{ lecturer.faculty.name|default:"—" }}</span>
-                        </div>
-                        <div class="flex items-center text-gray-600">
-                            <i class="fas fa-building w-5 text-gray-400"></i>
-                            <span>{{ lecturer.department.name|default:"—" }}</span>
-                        </div>
-                        <div class="flex items-center text-gray-600">
-                            <i class="fas fa-map-marker-alt w-5 text-gray-400"></i>
-                            <span>{{ lecturer.office_location|default:"Not specified" }}</span>
-                        </div>
-                        <div class="flex items-center text-gray-600">
-                            <i class="fas fa-clock w-5 text-gray-400"></i>
-                            <span>{{ lecturer.office_hours|default:"Not specified" }}</span>
-                        </div>
-                    </div>
+    <!-- TEMP Staff ID Warning Banner -->
+    {% if lecturer.staff_id|slice:":5" == "TEMP-" %}
+    <div class="bg-amber-50 border-l-4 border-amber-500 p-5 rounded-r-lg flex items-start gap-4">
+        <div class="h-10 w-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-exclamation-triangle text-lg"></i>
+        </div>
+        <div class="flex-1">
+            <h3 class="font-bold text-amber-800">Action Required: Add Your Official Staff ID</h3>
+            <p class="text-sm text-amber-700 mt-1">
+                You signed up with Google, so we assigned a temporary ID
+                (<code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono">{{ lecturer.staff_id }}</code>).
+                Please replace it with your real staff ID below and set a password so you can also
+                log in directly with username/email + password.
+            </p>
+        </div>
+    </div>
+    {% endif %}
 
-                    {% if lecturer.is_department_head %}
-                    <div class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg text-center">
-                        <p class="text-sm font-medium text-green-800">
-                            <i class="fas fa-award mr-1"></i>
-                            Head of Department
-                        </p>
-                    </div>
+    <!-- Academic / Department Info (read-only) -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+            <i class="fas fa-university mr-2 text-primary-500"></i>
+            Academic Placement
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg text-sm">
+            <div>
+                <p class="text-gray-500">Faculty</p>
+                <p class="font-semibold text-gray-900">{{ lecturer.faculty.name|default:"—" }}</p>
+            </div>
+            <div>
+                <p class="text-gray-500">Department</p>
+                <p class="font-semibold text-gray-900">{{ lecturer.department.name|default:"—" }}</p>
+            </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 bg-blue-50 rounded-lg">
+                <p class="text-blue-600 font-medium">Courses Teaching</p>
+                <p class="text-2xl font-bold text-gray-900">{{ courses_count }}</p>
+            </div>
+            <div class="p-4 bg-green-50 rounded-lg">
+                <p class="text-green-600 font-medium">Department Head</p>
+                <p class="text-lg font-semibold text-gray-900">
+                    {% if lecturer.is_department_head %}Yes{% else %}No{% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Editable Profile Form -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6">
+        <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center">
+            <i class="fas fa-user-edit mr-2 text-primary-500"></i>
+            Personal & Staff Information
+        </h2>
+
+        {% if form.non_field_errors %}
+        <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" class="space-y-5">
+            {% csrf_token %}
+
+            <!-- Full Name & Email -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-user mr-1"></i> Full Name
+                    </label>
+                    {{ form.full_name }}
+                    {% if form.full_name.errors %}<p class="text-red-600 text-sm mt-1">{{ form.full_name.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-envelope mr-1"></i> Email Address
+                    </label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<p class="text-red-600 text-sm mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Staff ID & Designation -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="{{ form.staff_id.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-id-badge mr-1"></i> Staff ID
+                        <span class="text-red-500">*</span>
+                    </label>
+                    {{ form.staff_id }}
+                    {% if form.staff_id.errors %}<p class="text-red-600 text-sm mt-1">{{ form.staff_id.errors.0 }}</p>{% endif %}
+                    <p class="text-xs text-gray-500 mt-1">e.g. L001, STF-2024-012</p>
+                </div>
+                <div>
+                    <label for="{{ form.designation.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-user-tie mr-1"></i> Designation
+                    </label>
+                    {{ form.designation }}
+                    {% if form.designation.errors %}<p class="text-red-600 text-sm mt-1">{{ form.designation.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Office Location & Extension -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="{{ form.office_location.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-map-marker-alt mr-1"></i> Office Location
+                    </label>
+                    {{ form.office_location }}
+                    {% if form.office_location.errors %}<p class="text-red-600 text-sm mt-1">{{ form.office_location.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.phone_extension.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        <i class="fas fa-phone mr-1"></i> Phone Extension
+                    </label>
+                    {{ form.phone_extension }}
+                    {% if form.phone_extension.errors %}<p class="text-red-600 text-sm mt-1">{{ form.phone_extension.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Office Hours -->
+            <div>
+                <label for="{{ form.office_hours.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-clock mr-1"></i> Office Hours
+                </label>
+                {{ form.office_hours }}
+                {% if form.office_hours.errors %}<p class="text-red-600 text-sm mt-1">{{ form.office_hours.errors.0 }}</p>{% endif %}
+            </div>
+
+            <!-- Bio -->
+            <div>
+                <label for="{{ form.bio.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                    <i class="fas fa-align-left mr-1"></i> Short Bio
+                </label>
+                {{ form.bio }}
+                {% if form.bio.errors %}<p class="text-red-600 text-sm mt-1">{{ form.bio.errors.0 }}</p>{% endif %}
+            </div>
+
+            <hr class="border-gray-200">
+
+            <!-- Password Section -->
+            <div>
+                <h3 class="font-semibold text-gray-900 flex items-center">
+                    <i class="fas fa-key mr-2 text-primary-500"></i>
+                    Login Password <span class="text-gray-400 font-normal ml-1">(Optional)</span>
+                </h3>
+                <p class="text-sm text-gray-500 mt-1">
+                    {% if lecturer.user.has_usable_password %}
+                        Leave blank to keep your current password.
+                    {% else %}
+                        You signed up with Google. Set a password here if you also want to sign in with username/email + password.
                     {% endif %}
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="{{ form.password.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        New Password
+                    </label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<p class="text-red-600 text-sm mt-1">{{ form.password.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label for="{{ form.confirm_password.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                        Confirm Password
+                    </label>
+                    {{ form.confirm_password }}
+                    {% if form.confirm_password.errors %}<p class="text-red-600 text-sm mt-1">{{ form.confirm_password.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 
-            <!-- Quick Stats -->
-            <div class="bg-white rounded-xl shadow-md p-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Overview</h3>
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm text-gray-600">Courses Teaching</span>
-                        <span class="text-lg font-bold text-gray-900">{{ courses_count }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column: Edit Form -->
-        <div class="lg:col-span-2">
-            <div class="bg-white rounded-xl shadow-md overflow-hidden">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-edit mr-2 text-primary-500"></i>
-                        Edit Profile Information
-                    </h2>
-                </div>
-
-                <form method="POST" class="p-6 space-y-6">
-                    {% csrf_token %}
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                            <input type="text" name="full_name" value="{{ lecturer.user.full_name }}" required
-                                   class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                            <input type="email" name="email" value="{{ lecturer.user.email }}" required
-                                   class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Office Location</label>
-                            <input type="text" name="office_location" value="{{ lecturer.office_location }}"
-                                   placeholder="e.g., Room 204, Science Building"
-                                   class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Phone Extension</label>
-                            <input type="text" name="phone_extension" value="{{ lecturer.phone_extension }}"
-                                   placeholder="e.g., 4012"
-                                   class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Office Hours</label>
-                        <textarea name="office_hours" rows="3"
-                                  placeholder="e.g., Monday 10am-12pm, Wednesday 2pm-4pm"
-                                  class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">{{ lecturer.office_hours }}</textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Bio / About</label>
-                        <textarea name="bio" rows="4"
-                                  placeholder="Brief description of your academic background and research interests..."
-                                  class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">{{ lecturer.bio }}</textarea>
-                    </div>
-
-                    <div class="pt-4 flex space-x-3">
-                        <button type="submit"
-                                class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                            <i class="fas fa-save mr-2"></i>
-                            Save Changes
-                        </button>
-                        <a href="{% url 'lecturer_dashboard' %}"
-                           class="inline-flex items-center px-6 py-3 border border-gray-300 text-base font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">
-                            Cancel
-                        </a>
-                    </div>
-                </form>
-            </div>
-        </div>
+            <!-- Submit -->
+            <button type="submit"
+                    class="w-full py-3 rounded-lg text-white font-medium gradient-primary hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                <i class="fas fa-save mr-2"></i> Save Changes
+            </button>
+        </form>
     </div>
 </div>
 {% endblock %}

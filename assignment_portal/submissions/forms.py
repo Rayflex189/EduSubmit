@@ -3,11 +3,10 @@ from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 import os
-from .models import (
-    UserProfile, StudentProfile, LecturerProfile,
-    Faculty, Department, Level, Course, Assignment, Submission, Grade,
-    AcademicSession, Semester, FacultyDepartmentRequest,
-)
+import re
+import uuid
+from .models import *
+
 
 
 class UserRegistrationForm(UserCreationForm):
@@ -527,46 +526,91 @@ class GradeAssignmentForm(forms.ModelForm):
         return cleaned_data
 
 
+# ---------- Social Onboarding (Google) ----------
+class SocialOnboardingForm(forms.Form):
+    ROLE_CHOICES = [
+        ('student', 'Student'),
+        ('lecturer', 'Lecturer'),
+    ]
+
+    user_type = forms.ChoiceField(choices=ROLE_CHOICES, widget=forms.RadioSelect, required=True)
+
+    # Optional here — if left blank, view generates TEMP-xxxxxx
+    matric_number = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. UAT23/03/04/3001 (optional now)'})
+    )
+    admission_year = forms.IntegerField(
+        required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-input', 'placeholder': 'e.g. 2023'})
+    )
+    phone_number = forms.CharField(
+        max_length=15, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Optional phone number'})
+    )
+
+    staff_id = forms.CharField(
+        max_length=20, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. L001 (optional now)'})
+    )
+    designation = forms.CharField(
+        max_length=100, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Lecturer'})
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_matric_number(self):
+        val = (self.cleaned_data.get('matric_number') or '').strip().upper()
+        if val:
+            if not re.match(r'^UAT\d{2}/\d{2}/\d{2}/\d{4}$', val):
+                raise forms.ValidationError('Matric number must be in the format: UAT23/03/04/3001')
+            if StudentProfile.objects.filter(matric_number=val).exists():
+                raise forms.ValidationError('This matric number is already registered.')
+        return val
+
+    def clean_staff_id(self):
+        val = (self.cleaned_data.get('staff_id') or '').strip().upper()
+        if val and LecturerProfile.objects.filter(staff_id=val).exists():
+            raise forms.ValidationError('This staff ID is already registered.')
+        return val
+
+
+# ---------- Student Profile Edit (Dashboard -> Profile) ----------
 class StudentProfileEditForm(forms.ModelForm):
     full_name = forms.CharField(
-        max_length=100,
-        required=True,
-        widget=forms.TextInput(attrs={
-            'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors',
-            'placeholder': 'Full Name'
-        })
+        max_length=100, required=True,
+        widget=forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Full Name'})
     )
     email = forms.EmailField(
         required=True,
-        widget=forms.EmailInput(attrs={
-            'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors',
-            'placeholder': 'Email Address'
-        })
+        widget=forms.EmailInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Email Address'})
+    )
+    matric_number = forms.CharField(
+        max_length=20, required=True,
+        widget=forms.TextInput(attrs={
+            'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg uppercase',
+            'placeholder': 'e.g., UAT23/03/04/3001'
+        }),
+        help_text="Your official university matriculation number."
     )
     password = forms.CharField(
         required=False,
-        widget=forms.PasswordInput(attrs={
-            'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors',
-            'placeholder': 'Leave blank to keep current password'
-        }),
-        help_text="Leave blank if you do not want to change your password."
+        widget=forms.PasswordInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Leave blank to keep current password'}),
+        help_text="Set a password if you signed up with Google so you can log in directly."
     )
     confirm_password = forms.CharField(
         required=False,
-        widget=forms.PasswordInput(attrs={
-            'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors',
-            'placeholder': 'Confirm new password'
-        })
+        widget=forms.PasswordInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Confirm new password'})
     )
 
     class Meta:
         model = StudentProfile
-        fields = ['phone_number']
+        fields = ['matric_number', 'phone_number']
         widgets = {
-            'phone_number': forms.TextInput(attrs={
-                'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors',
-                'placeholder': 'Phone Number'
-            })
+            'phone_number': forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Phone Number'})
         }
 
     def __init__(self, *args, **kwargs):
@@ -574,6 +618,22 @@ class StudentProfileEditForm(forms.ModelForm):
         if self.instance and self.instance.user:
             self.fields['full_name'].initial = self.instance.user.full_name
             self.fields['email'].initial = self.instance.user.email
+        if self.instance and self.instance.matric_number.startswith('TEMP-'):
+            self.fields['matric_number'].initial = ''
+            self.fields['matric_number'].widget.attrs['placeholder'] = 'Enter your real matric number'
+
+    def clean_matric_number(self):
+        val = (self.cleaned_data.get('matric_number') or '').strip().upper()
+        if not val or val.startswith('TEMP-'):
+            raise forms.ValidationError('Please enter your official matric number.')
+        if not re.match(r'^UAT\d{2}/\d{2}/\d{2}/\d{4}$', val):
+            raise forms.ValidationError('Matric number must be in the format: UAT23/03/04/3001')
+        qs = StudentProfile.objects.filter(matric_number=val)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('This matric number is already registered by another student.')
+        return val
 
     def clean(self):
         cleaned_data = super().clean()
@@ -599,85 +659,96 @@ class StudentProfileEditForm(forms.ModelForm):
         user = student_profile.user
         user.full_name = self.cleaned_data['full_name']
         user.email = self.cleaned_data['email']
-        
+
         password = self.cleaned_data.get('password')
         if password:
             user.set_password(password)
-            
+
         if commit:
             user.save()
             student_profile.save()
         return student_profile
 
-class SocialOnboardingForm(forms.Form):
-    ROLE_CHOICES = [
-        ('student', 'Student'),
-        ('lecturer', 'Lecturer'),
-    ]
 
-    user_type = forms.ChoiceField(
-        choices=ROLE_CHOICES,
-        widget=forms.RadioSelect,
+# ---------- Lecturer Profile Edit ----------
+class LecturerProfileEditForm(forms.ModelForm):
+    full_name = forms.CharField(
+        max_length=100, required=True,
+        widget=forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Full Name'})
+    )
+    email = forms.EmailField(
         required=True,
+        widget=forms.EmailInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Email Address'})
     )
-
-    # Student fields
-    matric_number = forms.CharField(
-        max_length=20, required=False,
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. UAT23/03/04/3001'})
-    )
-    admission_year = forms.IntegerField(
-        required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-input', 'placeholder': 'e.g. 2023'})
-    )
-    phone_number = forms.CharField(
-        max_length=15, required=False,
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Optional phone number'})
-    )
-
-    # Lecturer fields
     staff_id = forms.CharField(
-        max_length=20, required=False,
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. L001'})
+        max_length=20, required=True,
+        widget=forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg uppercase', 'placeholder': 'e.g., L001'})
     )
-    designation = forms.CharField(
-        max_length=100, required=False,
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Senior Lecturer'})
+    password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Leave blank to keep current password'})
+    )
+    confirm_password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'placeholder': 'Confirm new password'})
     )
 
-    def __init__(self, *args, user=None, **kwargs):
-        self.user = user
+    class Meta:
+        model = LecturerProfile
+        fields = ['staff_id', 'designation', 'office_location', 'office_hours', 'phone_extension', 'bio']
+        widgets = {
+            'designation': forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg'}),
+            'office_location': forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg'}),
+            'office_hours': forms.Textarea(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'rows': 3}),
+            'phone_extension': forms.TextInput(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg'}),
+            'bio': forms.Textarea(attrs={'class': 'form-input block w-full px-4 py-3 border border-gray-300 rounded-lg', 'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-    def clean_matric_number(self):
-        val = (self.cleaned_data.get('matric_number') or '').strip().upper()
-        if val:
-            import re
-            if not re.match(r'^UAT\d{2}/\d{2}/\d{2}/\d{4}$', val):
-                raise forms.ValidationError('Matric number must be in the format: UAT23/03/04/3001')
-            if StudentProfile.objects.filter(matric_number=val).exists():
-                raise forms.ValidationError('This matric number is already registered.')
-        return val
+        if self.instance and self.instance.user:
+            self.fields['full_name'].initial = self.instance.user.full_name
+            self.fields['email'].initial = self.instance.user.email
+        if self.instance and self.instance.staff_id.startswith('TEMP-'):
+            self.fields['staff_id'].initial = ''
+            self.fields['staff_id'].widget.attrs['placeholder'] = 'Enter your real staff ID'
 
     def clean_staff_id(self):
-        val = (self.cleaned_data.get('staff_id') or '').strip()
-        if val and LecturerProfile.objects.filter(staff_id=val).exists():
+        val = (self.cleaned_data.get('staff_id') or '').strip().upper()
+        if not val or val.startswith('TEMP-'):
+            raise forms.ValidationError('Please enter your official staff ID.')
+        qs = LecturerProfile.objects.filter(staff_id=val)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
             raise forms.ValidationError('This staff ID is already registered.')
         return val
 
     def clean(self):
-        data = super().clean()
-        role = data.get('user_type')
+        cleaned_data = super().clean()
+        password = cleaned_data.get('password')
+        confirm_password = cleaned_data.get('confirm_password')
+        if password or confirm_password:
+            if password != confirm_password:
+                self.add_error('confirm_password', 'Passwords do not match.')
+        email = cleaned_data.get('email')
+        if email:
+            qs = UserProfile.objects.filter(email=email)
+            if self.instance and self.instance.user:
+                qs = qs.exclude(id=self.instance.user.id)
+            if qs.exists():
+                self.add_error('email', 'This email is already taken.')
+        return cleaned_data
 
-        if role == 'student':
-            if not data.get('matric_number'):
-                self.add_error('matric_number', 'Matric number is required for students.')
-            if not data.get('admission_year'):
-                self.add_error('admission_year', 'Admission year is required for students.')
-        elif role == 'lecturer':
-            if not data.get('staff_id'):
-                self.add_error('staff_id', 'Staff ID is required for lecturers.')
-            if not data.get('designation'):
-                self.add_error('designation', 'Designation is required for lecturers.')
-
-        return data
+    def save(self, commit=True):
+        lecturer_profile = super().save(commit=False)
+        user = lecturer_profile.user
+        user.full_name = self.cleaned_data['full_name']
+        user.email = self.cleaned_data['email']
+        password = self.cleaned_data.get('password')
+        if password:
+            user.set_password(password)
+        if commit:
+            user.save()
+            lecturer_profile.save()
+        return lecturer_profile

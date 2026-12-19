@@ -48,6 +48,20 @@
 {% endblock %}
 
 {% block page_header %}
+{% if needs_matric_update %}
+<div class="mb-6 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg flex items-center justify-between">
+    <div class="flex items-center gap-3">
+        <i class="fas fa-id-card text-amber-500 text-xl"></i>
+        <div>
+            <p class="font-bold text-amber-800">Complete your registration</p>
+            <p class="text-sm text-amber-700">Please add your official Matric Number and optionally set a password.</p>
+        </div>
+    </div>
+    <a href="{% url 'student_profile' %}" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600">
+        Update Profile
+    </a>
+</div>
+{% endif %}
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
         <h1 class="text-3xl font-bold text-gray-900">Welcome, {{ student.user.full_name }}</h1>
