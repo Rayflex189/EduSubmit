@@ -57,8 +57,6 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         ::selection { background-color: #3b82f6; color: white; }
-        * { transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease; }
-        .focus-ring { @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2; }
         .gradient-primary { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
         .gradient-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
         .spinner {
@@ -69,6 +67,48 @@
             animation: spin 1s linear infinite;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Global Django Form Widget Styles */
+        .form-input,
+        .form-select,
+        .form-textarea {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            font-size: 0.9375rem;
+            line-height: 1.4;
+            color: #111827;
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        }
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: #9ca3af;
+        }
+        .form-checkbox {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 0.25rem;
+            border: 1px solid #d1d5db;
+            color: #2563eb;
+        }
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1.25em 1.25em;
+            padding-right: 2.5rem;
+        }
     </style>
     
     {% block extra_css %}{% endblock %}
@@ -83,62 +123,70 @@
     </div>
 
     <!-- Toast Container -->
-    <div id="notification-container" class="fixed top-4 right-4 z-40 space-y-3 max-w-sm"></div>
+    <div id="notification-container" class="fixed top-4 right-4 z-50 space-y-3 max-w-sm"></div>
 
     <!-- Navigation Bar -->
     <nav class="bg-white shadow-md border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <a href="{% if user.is_authenticated %}{% if user.user_type == 'student' %}{% url 'student_dashboard' %}{% elif user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}/admin/{% endif %}{% else %}{% url 'login' %}{% endif %}" class="flex items-center space-x-3 group">
-                        <img src="/static/submissions/logo.svg" alt="EduSubmit Logo" class="h-10 w-10 shadow-md group-hover:shadow-lg transition-shadow">
-                        <div>
-                            <h1 class="text-xl font-bold text-gray-900">EduSubmit</h1>
-                            <p class="text-xs text-gray-500 -mt-1">Digital Assignment Portal</p>
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo and Brand -->
+                <div class="flex items-center min-w-0">
+                    <a href="{% if user.is_authenticated %}{% if user.user_type == 'student' %}{% url 'student_dashboard' %}{% elif user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}/admin/{% endif %}{% else %}{% url 'login' %}{% endif %}" class="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
+                        <img src="/static/submissions/logo.svg" alt="EduSubmit Logo" class="h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 shadow-md group-hover:shadow-lg transition-shadow">
+                        <div class="min-w-0">
+                            <h1 class="text-lg sm:text-xl font-bold text-gray-900 leading-tight truncate">EduSubmit</h1>
+                            <p class="hidden sm:block text-xs text-gray-500 -mt-0.5 truncate">Digital Assignment Portal</p>
                         </div>
                     </a>
                 </div>
 
                 <!-- Desktop Navigation -->
-                <div class="hidden md:flex items-center space-x-8">
+                <div class="hidden md:flex items-center space-x-6 lg:space-x-8">
                     {% if user.is_authenticated %}
                         <a href="{% if user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}" 
-                           class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
+                           class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
                             <i class="fas fa-tachometer-alt"></i>
                             <span>Dashboard</span>
                         </a>
                         {% if user.user_type == 'student' %}
-                            <a href="{% url 'student_assignments' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
+                            <a href="{% url 'student_assignments' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
                                 <i class="fas fa-tasks"></i><span>Assignments</span>
                             </a>
-                            <a href="{% url 'student_courses' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
+                            <a href="{% url 'student_courses' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
                                 <i class="fas fa-book"></i><span>Courses</span>
                             </a>
+                            <a href="{% url 'statistics' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
+                                <i class="fas fa-chart-line"></i><span>Statistics</span>
+                            </a>
                         {% elif user.user_type == 'lecturer' %}
-                            <a href="{% url 'lecturer_courses' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
+                            <a href="{% url 'lecturer_courses' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
                                 <i class="fas fa-chalkboard-teacher"></i><span>My Courses</span>
                             </a>
-                            <a href="{% url 'lecturer_assignments' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
+                            <a href="{% url 'lecturer_assignments' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
                                 <i class="fas fa-clipboard-check"></i><span>Grade Assignments</span>
+                            </a>
+                            <a href="{% url 'lecturer_grades_report' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2 text-sm">
+                                <i class="fas fa-chart-line"></i><span>Grades Report</span>
                             </a>
                         {% endif %}
                     {% endif %}
                 </div>
 
                 <!-- User Menu -->
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-1.5 sm:space-x-3">
                     {% if user.is_authenticated %}
                         <!-- Live Notification Bell -->
                         <div class="relative" x-data="{ open: false }" id="navbar-notifications">
-                            <button @click="open = !open" class="p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-full relative focus-ring">
+                            <button @click="open = !open" class="p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-full relative focus:outline-none">
                                 <i class="fas fa-bell text-lg"></i>
                                 <span id="navbar-unread-badge"
-                                      class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center
+                                      class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center
                                              {% if unread_notifications_count == 0 %}hidden{% endif %}">
                                     {{ unread_notifications_count|default:0 }}
                                 </span>
                             </button>
                             
+                            <!-- Responsive Dropdown: full-width on mobile, anchored right on desktop -->
                             <div x-show="open" @click.away="open = false" 
                                  x-transition:enter="transition ease-out duration-200"
                                  x-transition:enter-start="opacity-0 scale-95"
@@ -146,14 +194,14 @@
                                  x-transition:leave="transition ease-in duration-150"
                                  x-transition:leave-start="opacity-100 scale-100"
                                  x-transition:leave-end="opacity-0 scale-95"
-                                 class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 py-2 z-10">
+                                 class="fixed left-3 right-3 top-[68px] w-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 z-50">
                                 <div class="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
                                     <h3 class="font-semibold text-gray-900">Notifications</h3>
                                     <span id="dropdown-unread-count" class="text-xs text-red-600 font-medium {% if unread_notifications_count == 0 %}hidden{% endif %}">
                                         {{ unread_notifications_count|default:0 }} unread
                                     </span>
                                 </div>
-                                <div class="max-h-96 overflow-y-auto" id="dropdown-notification-list">
+                                <div class="max-h-80 overflow-y-auto" id="dropdown-notification-list">
                                     {% for notification in unread_notifications|slice:":5" %}
                                     <a href="{{ notification.link|default:'#' }}" class="block px-4 py-3 hover:bg-gray-50 border-b border-gray-100">
                                         <p class="text-sm text-gray-800">{{ notification.message }}</p>
@@ -163,12 +211,12 @@
                                         </p>
                                     </a>
                                     {% empty %}
-                                    <div class="px-4 py-3">
-                                        <p class="text-sm text-gray-700">No new notifications</p>
+                                    <div class="px-4 py-4 text-center">
+                                        <p class="text-sm text-gray-500">No new notifications</p>
                                     </div>
                                     {% endfor %}
                                 </div>
-                                <a href="{% url 'notifications_list' %}" class="block text-center py-2 text-sm text-primary-600 hover:bg-primary-50">
+                                <a href="{% url 'notifications_list' %}" class="block text-center py-2.5 text-sm font-medium text-primary-600 hover:bg-primary-50 rounded-b-xl">
                                     View all notifications
                                 </a>
                             </div>
@@ -176,19 +224,19 @@
 
                         <!-- User Profile -->
                         <div class="relative" x-data="{ open: false }">
-                            <button @click="open = !open" class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg focus-ring">
-                                <div class="h-9 w-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold">
+                            <button @click="open = !open" class="flex items-center space-x-1.5 sm:space-x-2.5 p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg focus:outline-none">
+                                <div class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold text-sm">
                                     {{ user.full_name|first|upper }}
                                 </div>
                                 <div class="hidden md:block text-left">
-                                    <p class="text-sm font-medium text-gray-900">{{ user.full_name }}</p>
-                                    <p class="text-xs text-gray-500">
+                                    <p class="text-sm font-medium text-gray-900 leading-tight">{{ user.full_name }}</p>
+                                    <p class="text-xs text-gray-500 leading-tight">
                                         {% if user.user_type == 'student' %}Student
                                         {% elif user.user_type == 'lecturer' %}Lecturer
                                         {% elif user.is_superuser %}Administrator{% endif %}
                                     </p>
                                 </div>
-                                <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
+                                <i class="fas fa-chevron-down text-gray-500 text-xs hidden sm:inline"></i>
                             </button>
                             
                             <div x-show="open" @click.away="open = false"
@@ -198,47 +246,49 @@
                                  x-transition:leave="transition ease-in duration-150"
                                  x-transition:leave-start="opacity-100 scale-100"
                                  x-transition:leave-end="opacity-0 scale-95"
-                                 class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-200 py-1 z-10">
+                                 class="fixed right-3 top-[68px] w-52 sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-48 bg-white rounded-xl shadow-2xl border border-gray-200 py-1 z-50">
+                                <div class="px-4 py-2.5 border-b border-gray-100 md:hidden">
+                                    <p class="text-sm font-semibold text-gray-900 truncate">{{ user.full_name }}</p>
+                                    <p class="text-xs text-gray-500">{{ user.user_type|capfirst }}</p>
+                                </div>
                                 {% if user.user_type == 'student' %}
-                                    <a href="{% url 'student_profile' %}" class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                                    <a href="{% url 'student_profile' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                         <i class="fas fa-user mr-3 text-gray-400"></i>Your Profile
+                                    </a>
+                                    <a href="{% url 'statistics' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                        <i class="fas fa-chart-line mr-3 text-gray-400"></i>Statistics & Rewards
                                     </a>
                                 {% elif user.user_type == 'lecturer' %}
-                                    <a href="{% url 'lecturer_profile' %}" class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                                    <a href="{% url 'lecturer_profile' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                         <i class="fas fa-user mr-3 text-gray-400"></i>Your Profile
                                     </a>
-                                    <a href="{% url 'lecturer_dashboard' %}" class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                                    <a href="{% url 'lecturer_dashboard' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                         <i class="fas fa-chalkboard-teacher mr-3 text-gray-400"></i>Lecturer Dashboard
                                     </a>
-                                    <a href="{% url 'lecturer_grades_report' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
-    <i class="fas fa-chart-line"></i>
-    <span>Grades Report</span>
-</a>
-<a href="{% url 'statistics' %}" class="text-gray-700 hover:text-primary-600 font-medium px-3 py-2 rounded-md hover:bg-primary-50 flex items-center space-x-2">
-    <i class="fas fa-chart-line"></i>
-    <span>Statistics</span>
-</a>
+                                    <a href="{% url 'statistics' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                                        <i class="fas fa-chart-line mr-3 text-gray-400"></i>Statistics & Rewards
+                                    </a>
                                 {% elif user.is_superuser %}
-                                    <a href="/admin/" class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                                    <a href="/admin/" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                         <i class="fas fa-user-shield mr-3 text-gray-400"></i>Admin Panel
                                     </a>
                                 {% endif %}
-                                <a href="{% url 'notifications_list' %}" class="flex items-center px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
+                                <a href="{% url 'notifications_list' %}" class="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
                                     <i class="fas fa-bell mr-3 text-gray-400"></i>Notifications
                                 </a>
                                 <div class="border-t border-gray-100 my-1"></div>
-                                <a href="{% url 'logout' %}" class="flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50">
+                                <a href="{% url 'logout' %}" class="flex items-center px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
                                     <i class="fas fa-sign-out-alt mr-3"></i>Logout
                                 </a>
                             </div>
                         </div>
                     {% else %}
-                        <a href="{% url 'login' %}" class="inline-flex items-center px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700">
+                        <a href="{% url 'login' %}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700">
                             <i class="fas fa-sign-in-alt mr-2"></i>Login
                         </a>
                     {% endif %}
                     
-                    <button id="mobile-menu-button" class="md:hidden p-2 text-gray-600 hover:text-primary-600 hover:bg-gray-100 rounded-lg focus-ring">
+                    <button id="mobile-menu-button" class="md:hidden p-2 text-gray-600 hover:text-primary-600 hover:bg-gray-100 rounded-lg focus:outline-none">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
                 </div>
@@ -249,59 +299,70 @@
         <div id="mobile-menu" class="md:hidden hidden border-t border-gray-200 bg-white">
             <div class="px-4 py-3 space-y-1">
                 {% if user.is_authenticated %}
+                    <div class="flex items-center gap-3 px-3 py-2.5 mb-2 bg-gray-50 rounded-xl">
+                        <div class="h-10 w-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold">
+                            {{ user.full_name|first|upper }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-gray-900 text-sm truncate">{{ user.full_name }}</p>
+                            <p class="text-xs text-gray-500">{{ user.user_type|capfirst }}</p>
+                        </div>
+                    </div>
+
                     <a href="{% if user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}" 
-                       class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                        <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
+                       class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                        <i class="fas fa-tachometer-alt mr-3 text-gray-400"></i>Dashboard
                     </a>
                     {% if user.user_type == 'student' %}
-                        <a href="{% url 'student_assignments' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-tasks mr-3"></i>Assignments
+                        <a href="{% url 'student_assignments' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-tasks mr-3 text-gray-400"></i>Assignments
                         </a>
-                        <a href="{% url 'student_courses' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-book mr-3"></i>Courses
+                        <a href="{% url 'student_courses' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-book mr-3 text-gray-400"></i>Courses
                         </a>
-                        <a href="{% url 'student_profile' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-user mr-3"></i>Profile
+                        <a href="{% url 'statistics' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-chart-line mr-3 text-gray-400"></i>Statistics & Rewards
+                        </a>
+                        <a href="{% url 'student_profile' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-user mr-3 text-gray-400"></i>My Profile
                         </a>
                     {% elif user.user_type == 'lecturer' %}
-                        <a href="{% url 'lecturer_courses' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-chalkboard-teacher mr-3"></i>My Courses
+                        <a href="{% url 'lecturer_courses' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-chalkboard-teacher mr-3 text-gray-400"></i>My Courses
                         </a>
-                        <a href="{% url 'lecturer_assignments' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-clipboard-check mr-3"></i>Grade Assignments
+                        <a href="{% url 'lecturer_assignments' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-clipboard-check mr-3 text-gray-400"></i>Grade Assignments
                         </a>
-                        <a href="{% url 'lecturer_profile' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-user mr-3"></i>Profile
+                        <a href="{% url 'lecturer_grades_report' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-chart-bar mr-3 text-gray-400"></i>Grades Report
                         </a>
-                        <a href="{% url 'lecturer_grades_report' %}"
-   class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-    <i class="fas fa-chart-line mr-3"></i>
-    Grades Report
-</a>
-<a href="{% url 'statistics' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-    <i class="fas fa-chart-line mr-3"></i>Statistics
-</a>
+                        <a href="{% url 'statistics' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-chart-line mr-3 text-gray-400"></i>Statistics & Rewards
+                        </a>
+                        <a href="{% url 'lecturer_profile' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-user mr-3 text-gray-400"></i>My Profile
+                        </a>
                     {% elif user.is_superuser %}
-                        <a href="/admin/" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-user-shield mr-3"></i>Admin Panel
+                        <a href="/admin/" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-user-shield mr-3 text-gray-400"></i>Admin Panel
                         </a>
                     {% endif %}
                     <div class="border-t border-gray-200 pt-2 mt-2">
-                        <a href="{% url 'notifications_list' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
-                            <i class="fas fa-bell mr-3"></i>Notifications
+                        <a href="{% url 'notifications_list' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:text-primary-600 hover:bg-primary-50 font-medium">
+                            <i class="fas fa-bell mr-3 text-gray-400"></i>Notifications
                             {% if unread_notifications_count > 0 %}
-                            <span class="ml-2 px-1.5 py-0.5 bg-red-500 text-white text-xs rounded-full">{{ unread_notifications_count }}</span>
+                            <span class="ml-2 px-2 py-0.5 bg-red-500 text-white text-xs rounded-full">{{ unread_notifications_count }}</span>
                             {% endif %}
                         </a>
-                        <a href="{% url 'logout' %}" class="block px-3 py-2 rounded-md text-red-600 hover:text-red-700 hover:bg-red-50">
+                        <a href="{% url 'logout' %}" class="block px-3 py-2.5 rounded-lg text-red-600 hover:bg-red-50 font-medium">
                             <i class="fas fa-sign-out-alt mr-3"></i>Logout
                         </a>
                     </div>
                 {% else %}
-                    <a href="{% url 'login' %}" class="block px-3 py-2 rounded-md text-primary-600 hover:text-primary-700 hover:bg-primary-50">
+                    <a href="{% url 'login' %}" class="block px-3 py-2.5 rounded-lg text-primary-600 hover:bg-primary-50 font-medium">
                         <i class="fas fa-sign-in-alt mr-3"></i>Login
                     </a>
-                    <a href="{% url 'register' %}" class="block px-3 py-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-primary-50">
+                    <a href="{% url 'register' %}" class="block px-3 py-2.5 rounded-lg text-gray-700 hover:bg-primary-50 font-medium">
                         <i class="fas fa-user-plus mr-3"></i>Register
                     </a>
                 {% endif %}
@@ -312,12 +373,12 @@
     <!-- Main Content -->
     <main class="flex-1">
         {% block content_wrapper %}
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
             {% block page_header %}
             <div class="mb-8 animate-fade-in">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 class="text-3xl font-bold text-gray-900">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">{% block page_title %}Dashboard{% endblock %}</h1>
                         {% block page_subtitle %}
                         <p class="mt-2 text-gray-600">Welcome to your academic management portal</p>
                         {% endblock %}
@@ -333,8 +394,8 @@
                 <div class="p-4 rounded-lg border {% if message.tags == 'success' %}bg-green-50 border-green-200 text-green-800{% elif message.tags == 'error' %}bg-red-50 border-red-200 text-red-800{% elif message.tags == 'warning' %}bg-yellow-50 border-yellow-200 text-yellow-800{% else %}bg-blue-50 border-blue-200 text-blue-800{% endif %} animate-fade-in">
                     <div class="flex items-center">
                         <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% elif message.tags == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} mr-3"></i>
-                        <div class="flex-1">{{ message }}</div>
-                        <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-gray-400 hover:text-gray-600">
+                        <div class="flex-1 text-sm sm:text-base">{{ message }}</div>
+                        <button onclick="this.parentElement.parentElement.remove()" class="ml-3 text-gray-400 hover:text-gray-600">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -353,7 +414,7 @@
     <!-- Footer -->
     <footer class="bg-gray-900 text-white mt-auto">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
                 <div>
                     <div class="flex items-center mb-4">
                         <img src="/static/submissions/logo.svg" alt="EduSubmit Logo" class="h-10 w-10 shadow-md mr-3">
@@ -368,7 +429,7 @@
                 </div>
                 <div>
                     <h4 class="font-semibold text-lg mb-4">Quick Links</h4>
-                    <ul class="space-y-2">
+                    <ul class="space-y-2 text-sm">
                         <li><a href="{% if user.is_authenticated %}{% if user.user_type == 'lecturer' %}{% url 'lecturer_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}{% else %}{% url 'login' %}{% endif %}" class="text-gray-400 hover:text-white">Dashboard</a></li>
                         <li><a href="{% if user.user_type == 'lecturer' %}{% url 'lecturer_courses' %}{% else %}{% url 'student_courses' %}{% endif %}" class="text-gray-400 hover:text-white">Courses</a></li>
                         <li><a href="{% if user.user_type == 'lecturer' %}{% url 'lecturer_assignments' %}{% else %}{% url 'student_assignments' %}{% endif %}" class="text-gray-400 hover:text-white">Assignments</a></li>
@@ -377,16 +438,16 @@
                 </div>
                 <div>
                     <h4 class="font-semibold text-lg mb-4">Resources</h4>
-                    <ul class="space-y-2">
+                    <ul class="space-y-2 text-sm">
                         <li><a href="{% url 'notifications_list' %}" class="text-gray-400 hover:text-white">Notifications</a></li>
+                        <li><a href="{% url 'statistics' %}" class="text-gray-400 hover:text-white">Statistics & Rewards</a></li>
                         <li><a href="{% url 'password_reset' %}" class="text-gray-400 hover:text-white">Reset Password</a></li>
-                        <li><a href="#" class="text-gray-400 hover:text-white">Support Center</a></li>
-                        <li><a href="#" class="text-gray-400 hover:text-white">System Status</a></li>
+                        <li><a href="{% url 'global_search' %}" class="text-gray-400 hover:text-white">Search</a></li>
                     </ul>
                 </div>
                 <div>
                     <h4 class="font-semibold text-lg mb-4">Contact Us</h4>
-                    <ul class="space-y-3 text-gray-400">
+                    <ul class="space-y-3 text-sm text-gray-400">
                         <li class="flex items-center"><i class="fas fa-envelope mr-3 text-primary-400"></i> support@edusubmit.edu</li>
                         <li class="flex items-center"><i class="fas fa-phone mr-3 text-primary-400"></i> +1 (555) 123-4567</li>
                         <li class="flex items-center"><i class="fas fa-map-marker-alt mr-3 text-primary-400"></i> Education City, Campus Road</li>
@@ -420,7 +481,7 @@
             el.innerHTML = `
                 <div class="flex items-center p-4">
                     <i class="fas ${icons[type]} text-xl mr-3"></i>
-                    <div class="flex-1">${message}</div>
+                    <div class="flex-1 text-sm">${message}</div>
                     <button onclick="document.getElementById('${id}').remove()" class="ml-4 hover:opacity-80">
                         <i class="fas fa-times"></i>
                     </button>
@@ -444,14 +505,11 @@
     </script>
 
     {% if user.is_authenticated %}
-    <!-- ============================================== -->
-    <!-- Real-Time Notification Polling + iPhone Chime  -->
-    <!-- ============================================== -->
+    <!-- Real-Time Notification Polling + iPhone Chime -->
     <script>
     (function () {
         let lastSeenId = 0;
 
-        // Read latest ID from notifications page config if available
         const configEl = document.getElementById('notif-config');
         if (configEl) {
             try {
@@ -464,7 +522,6 @@
         const dropdownCount = document.getElementById('dropdown-unread-count');
         const dropdownList = document.getElementById('dropdown-notification-list');
 
-        // --- Chime playback ---
         let audioCtx = null;
         function playIPhoneChime() {
             if (localStorage.getItem('edusubmit_sound') === 'off') return;
@@ -496,7 +553,6 @@
         }
         window.playIPhoneChime = playIPhoneChime;
 
-        // Unlock audio on first user interaction
         document.addEventListener('click', () => {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -505,7 +561,6 @@
             } catch (e) {}
         }, { once: true });
 
-        // --- Poll every 10 seconds ---
         async function pollNotifications() {
             try {
                 const res = await fetch(`/notifications/poll/?after_id=${lastSeenId}`, {
@@ -517,30 +572,25 @@
                 if (data.count > 0) {
                     lastSeenId = data.latest_id;
 
-                    // Update badge
                     if (badge) {
                         const current = parseInt(badge.textContent.trim()) || 0;
-                        const next = current + data.count;
-                        badge.textContent = next;
+                        badge.textContent = current + data.count;
                         badge.classList.remove('hidden');
                         badge.classList.add('animate-bounce');
                         setTimeout(() => badge.classList.remove('animate-bounce'), 2000);
                     }
 
-                    // Update dropdown unread count
                     if (dropdownCount) {
                         const current = parseInt(dropdownCount.textContent.trim()) || 0;
                         dropdownCount.textContent = `${current + data.count} unread`;
                         dropdownCount.classList.remove('hidden');
                     }
 
-                    // Prepend new items to dropdown
                     if (dropdownList) {
                         const emptyMsg = dropdownList.querySelector('div');
                         if (emptyMsg && emptyMsg.textContent.includes('No new notifications')) {
                             emptyMsg.remove();
                         }
-                        // Add new items (newest last, so iterate reversed for prepend)
                         data.items.slice().reverse().forEach(item => {
                             const a = document.createElement('a');
                             a.href = item.link || '#';
@@ -551,16 +601,13 @@
                             `;
                             dropdownList.prepend(a);
                         });
-                        // Trim to 5 items max
                         while (dropdownList.children.length > 5) {
                             dropdownList.lastElementChild.remove();
                         }
                     }
 
-                    // Play chime
                     playIPhoneChime();
 
-                    // Show toast for the latest item
                     if (window.EduSubmit?.showNotification) {
                         const latest = data.items[data.items.length - 1];
                         window.EduSubmit.showNotification(
@@ -570,15 +617,11 @@
                         );
                     }
 
-                    // Notify notifications page to insert live item (if on that page)
                     window.dispatchEvent(new CustomEvent('edusubmit:new-notifications', { detail: data.items }));
                 }
-            } catch (err) {
-                // silent
-            }
+            } catch (err) {}
         }
 
-        // Sync badge on page load from server
         async function syncBadge() {
             if (!badge) return;
             try {
@@ -601,7 +644,6 @@
             } catch (e) {}
         }
 
-        // Initial sync + start polling
         syncBadge();
         pollNotifications();
         setInterval(pollNotifications, 10000);
