@@ -4,88 +4,246 @@
 {% block title %}Complete Your Account - EduSubmit{% endblock %}
 
 {% block content_wrapper %}
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-gray-50 py-12 px-4">
-    <div class="max-w-lg w-full bg-white rounded-xl shadow-xl p-8">
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 via-white to-indigo-50 py-10 px-4 sm:px-6">
+    <div class="max-w-lg w-full">
+
+        <!-- Header Card -->
         <div class="text-center mb-6">
-            <div class="mx-auto h-16 w-16 rounded-full bg-blue-100 flex items-center justify-center mb-4">
-                <i class="fas fa-user-check text-blue-600 text-2xl"></i>
+            <div class="mx-auto h-16 w-16 rounded-2xl gradient-primary flex items-center justify-center shadow-lg mb-4">
+                <i class="fas fa-user-check text-white text-2xl"></i>
             </div>
-            <h2 class="text-2xl font-bold text-gray-900">Welcome, {{ user.full_name }}!</h2>
-            <p class="mt-2 text-gray-600">Tell us who you are to finish setting up your account.</p>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">
+                Welcome, {{ user.full_name }}!
+            </h2>
+            <p class="mt-2 text-sm sm:text-base text-gray-600">
+                Tell us who you are to finish setting up your account.
+            </p>
         </div>
 
-        {% if form.non_field_errors %}
-        <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
-        </div>
-        {% endif %}
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8">
+            {% if form.non_field_errors %}
+            <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-start gap-2">
+                <i class="fas fa-exclamation-circle mt-0.5"></i>
+                <div>
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
 
-        <form method="POST" class="space-y-5">
-            {% csrf_token %}
+            <form method="POST" class="space-y-6">
+                {% csrf_token %}
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">I am a:</label>
-                <div class="grid grid-cols-2 gap-3">
-                    {% for value, label in form.user_type.field.choices %}
-                    <label class="border rounded-lg p-3 flex items-center gap-2 cursor-pointer hover:bg-gray-50">
-                        <input type="radio" name="user_type" value="{{ value }}"
-                               onchange="toggleRoleFields(this.value)"
-                               {% if form.user_type.value == value %}checked{% endif %} required>
-                        <span class="font-medium">{{ label }}</span>
+                <!-- Role Selection -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">
+                        I am registering as a <span class="text-red-500">*</span>
                     </label>
-                    {% endfor %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {% for value, label in form.user_type.field.choices %}
+                        <label class="relative flex items-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition-all duration-200
+                                      hover:border-primary-400 hover:bg-primary-50/40
+                                      {% if form.user_type.value == value %}border-primary-500 bg-primary-50 ring-2 ring-primary-200{% else %}border-gray-200 bg-white{% endif %}"
+                               id="role-card-{{ value }}">
+                            <input type="radio"
+                                   name="user_type"
+                                   value="{{ value }}"
+                                   onchange="toggleRoleFields(this.value)"
+                                   {% if form.user_type.value == value %}checked{% endif %}
+                                   required
+                                   class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300">
+                            <div class="flex items-center gap-2.5">
+                                {% if value == 'student' %}
+                                <span class="h-9 w-9 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                                    <i class="fas fa-user-graduate"></i>
+                                </span>
+                                {% else %}
+                                <span class="h-9 w-9 rounded-lg bg-green-100 text-green-600 flex items-center justify-center">
+                                    <i class="fas fa-chalkboard-teacher"></i>
+                                </span>
+                                {% endif %}
+                                <div>
+                                    <span class="font-semibold text-gray-900 block">{{ label }}</span>
+                                    <span class="text-xs text-gray-500">
+                                        {% if value == 'student' %}Submit assignments{% else %}Grade submissions{% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% if form.user_type.errors %}
+                    <p class="text-red-600 text-sm mt-1.5">{{ form.user_type.errors.0 }}</p>
+                    {% endif %}
                 </div>
-                {% if form.user_type.errors %}<p class="text-red-600 text-sm mt-1">{{ form.user_type.errors.0 }}</p>{% endif %}
-            </div>
 
-            <!-- Student fields -->
-            <div id="student-fields" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Matric Number</label>
-                    {{ form.matric_number }}
-                    {% if form.matric_number.errors %}<p class="text-red-600 text-sm">{{ form.matric_number.errors.0 }}</p>{% endif %}
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Admission Year</label>
-                    {{ form.admission_year }}
-                    {% if form.admission_year.errors %}<p class="text-red-600 text-sm">{{ form.admission_year.errors.0 }}</p>{% endif %}
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number (optional)</label>
-                    {{ form.phone_number }}
-                </div>
-            </div>
+                <!-- Student Fields -->
+                <div id="student-fields" class="space-y-4">
+                    <div>
+                        <label for="{{ form.matric_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            <i class="fas fa-id-card mr-1 text-gray-400"></i>
+                            Matric Number
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-hashtag text-gray-400 text-sm"></i>
+                            </div>
+                            <input type="text"
+                                   name="{{ form.matric_number.name }}"
+                                   id="{{ form.matric_number.id_for_label }}"
+                                   value="{{ form.matric_number.value|default_if_none:'' }}"
+                                   placeholder="e.g., UAT23/03/04/3001"
+                                   class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Leave blank for now if you don't have it handy — you can add it on your Profile page later.
+                        </p>
+                        {% if form.matric_number.errors %}
+                        <p class="text-red-600 text-sm mt-1">{{ form.matric_number.errors.0 }}</p>
+                        {% endif %}
+                    </div>
 
-            <!-- Lecturer fields -->
-            <div id="lecturer-fields" class="space-y-4 hidden">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Staff ID</label>
-                    {{ form.staff_id }}
-                    {% if form.staff_id.errors %}<p class="text-red-600 text-sm">{{ form.staff_id.errors.0 }}</p>{% endif %}
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Designation</label>
-                    {{ form.designation }}
-                    {% if form.designation.errors %}<p class="text-red-600 text-sm">{{ form.designation.errors.0 }}</p>{% endif %}
-                </div>
-            </div>
+                    <div>
+                        <label for="{{ form.admission_year.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            <i class="fas fa-calendar-alt mr-1 text-gray-400"></i>
+                            Admission Year
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-calendar text-gray-400 text-sm"></i>
+                            </div>
+                            <input type="number"
+                                   name="{{ form.admission_year.name }}"
+                                   id="{{ form.admission_year.id_for_label }}"
+                                   value="{{ form.admission_year.value|default_if_none:'' }}"
+                                   placeholder="e.g., 2024"
+                                   min="2000"
+                                   max="2035"
+                                   class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
+                        </div>
+                        {% if form.admission_year.errors %}
+                        <p class="text-red-600 text-sm mt-1">{{ form.admission_year.errors.0 }}</p>
+                        {% endif %}
+                    </div>
 
-            <button type="submit"
-                    class="w-full py-3 rounded-lg text-white font-medium gradient-primary hover:opacity-90">
-                Continue to Profile Setup →
-            </button>
-        </form>
+                    <div>
+                        <label for="{{ form.phone_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            <i class="fas fa-phone mr-1 text-gray-400"></i>
+                            Phone Number <span class="text-gray-400 font-normal">(optional)</span>
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-phone-alt text-gray-400 text-sm"></i>
+                            </div>
+                            <input type="tel"
+                                   name="{{ form.phone_number.name }}"
+                                   id="{{ form.phone_number.id_for_label }}"
+                                   value="{{ form.phone_number.value|default_if_none:'' }}"
+                                   placeholder="e.g., 08012345678"
+                                   class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
+                        </div>
+                        {% if form.phone_number.errors %}
+                        <p class="text-red-600 text-sm mt-1">{{ form.phone_number.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Lecturer Fields -->
+                <div id="lecturer-fields" class="space-y-4 hidden">
+                    <div>
+                        <label for="{{ form.staff_id.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            <i class="fas fa-id-badge mr-1 text-gray-400"></i>
+                            Staff ID
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-hashtag text-gray-400 text-sm"></i>
+                            </div>
+                            <input type="text"
+                                   name="{{ form.staff_id.name }}"
+                                   id="{{ form.staff_id.id_for_label }}"
+                                   value="{{ form.staff_id.value|default_if_none:'' }}"
+                                   placeholder="e.g., L001"
+                                   class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Leave blank for now if needed — you can add your official Staff ID on your Profile page later.
+                        </p>
+                        {% if form.staff_id.errors %}
+                        <p class="text-red-600 text-sm mt-1">{{ form.staff_id.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <label for="{{ form.designation.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            <i class="fas fa-user-tie mr-1 text-gray-400"></i>
+                            Designation
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-briefcase text-gray-400 text-sm"></i>
+                            </div>
+                            <input type="text"
+                                   name="{{ form.designation.name }}"
+                                   id="{{ form.designation.id_for_label }}"
+                                   value="{{ form.designation.value|default_if_none:'' }}"
+                                   placeholder="e.g., Lecturer, Senior Lecturer"
+                                   class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:outline-none transition-colors">
+                        </div>
+                        {% if form.designation.errors %}
+                        <p class="text-red-600 text-sm mt-1">{{ form.designation.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <button type="submit"
+                        class="w-full py-3.5 px-6 rounded-xl text-white font-semibold gradient-primary hover:opacity-90 shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2">
+                    <span>Continue to Profile Setup</span>
+                    <i class="fas fa-arrow-right text-sm"></i>
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-gray-400 mt-5">
+            <i class="fas fa-shield-alt mr-1"></i>
+            You can update your matric/staff ID and password anytime from your Profile page.
+        </p>
     </div>
 </div>
 
 <script>
     function toggleRoleFields(role) {
-        document.getElementById('student-fields').classList.toggle('hidden', role !== 'student');
-        document.getElementById('lecturer-fields').classList.toggle('hidden', role !== 'lecturer');
+        const studentFields = document.getElementById('student-fields');
+        const lecturerFields = document.getElementById('lecturer-fields');
+
+        if (role === 'lecturer') {
+            studentFields.classList.add('hidden');
+            lecturerFields.classList.remove('hidden');
+        } else {
+            studentFields.classList.remove('hidden');
+            lecturerFields.classList.add('hidden');
+        }
+
+        // Update card highlight styles
+        document.querySelectorAll('[id^="role-card-"]').forEach(card => {
+            const isMatch = card.id === `role-card-${role}`;
+            card.classList.toggle('border-primary-500', isMatch);
+            card.classList.toggle('bg-primary-50', isMatch);
+            card.classList.toggle('ring-2', isMatch);
+            card.classList.toggle('ring-primary-200', isMatch);
+            card.classList.toggle('border-gray-200', !isMatch);
+            card.classList.toggle('bg-white', !isMatch);
+        });
     }
+
     document.addEventListener('DOMContentLoaded', () => {
         const checked = document.querySelector('input[name="user_type"]:checked');
-        if (checked) toggleRoleFields(checked.value);
+        if (checked) {
+            toggleRoleFields(checked.value);
+        } else {
+            // Default view if nothing selected yet
+            document.getElementById('lecturer-fields').classList.add('hidden');
+        }
     });
 </script>
 {% endblock %}
